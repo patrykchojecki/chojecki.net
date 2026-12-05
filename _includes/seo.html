@@ -192,7 +192,9 @@
   "image": {{ author_image_url | jsonify }},
   "jobTitle": {{ site.author.job_title | jsonify }},
   "description": {{ site.description | jsonify }},
+  {% unless page.include_author_email == false %}
   "email": {{ site.author.email | prepend: "mailto:" | jsonify }},
+  {% endunless %}
   "sameAs": {{ site.social.links | jsonify }},
   "hasOccupation": {
     "@type": "Occupation",
