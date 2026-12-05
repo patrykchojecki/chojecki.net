@@ -1,0 +1,17 @@
+---
+layout: default
+---
+
+<main id="main" class="cherrycurrency cherrycurrency--document" tabindex="-1">
+  <header class="cherrycurrency__document-header cherrycurrency__surface">
+    <div>
+      <a class="cherrycurrency__home" href="{{ '/cherrycurrency/' | relative_url }}">Cherry Currency</a>
+      <h1>{{ page.heading | escape }}</h1>
+    </div>
+    <div class="cherrycurrency__mascot" aria-hidden="true"></div>
+  </header>
+
+  <div class="cherrycurrency__document-content">
+    {{ content }}
+  </div>
+</main>
