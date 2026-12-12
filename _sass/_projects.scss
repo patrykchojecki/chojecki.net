@@ -48,61 +48,22 @@
 }
 
 .project-card__media {
-  position: relative;
-  display: block;
-  max-width: 100%;
+  display: flex;
+  align-items: center;
+  width: 100%;
   min-width: 0;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 8px;
-  background: $lighter-gray;
-  cursor: zoom-in;
-
-  &:focus-visible {
-    outline: 2px solid $focus-ring-color;
-    outline-offset: -3px;
-  }
-
-  picture {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
+  background-color: $lighter-gray;
 
   img {
     display: block;
     width: 100%;
-    max-width: 100%;
-    height: 100%;
+    // Original icons have different amounts of transparent padding.
+    height: var(--artwork-height, 100%);
     object-fit: contain;
   }
-
-  &:hover img {
-    box-shadow: none;
-  }
-}
-
-.project-card__preview {
-  position: absolute;
-  right: 0.5rem;
-  bottom: 0.5rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid $border-color;
-  border-radius: 4px;
-  background: $background-color;
-  color: $text-color;
-  font-size: $type-size-7;
-  font-weight: 600;
-  line-height: 1.3;
-  transition: color 150ms ease-out, border-color 150ms ease-out;
-}
-
-.project-card__media:is(:hover, :focus-visible) .project-card__preview {
-  color: $link-color;
-  border-color: currentColor;
 }
 
 .project-card__body {
@@ -166,144 +127,7 @@ html[data-theme="dark"] {
   }
 
   .project-card__media {
-    background: $dark-surface-raised-color;
-  }
-
-  .project-card__preview,
-  .project-preview {
-    background: $dark-surface-color;
-    color: $dark-text-color;
-    border-color: $dark-border-color;
-  }
-
-  .project-card__media:is(:hover, :focus-visible) .project-card__preview {
-    color: $dark-link-color;
-    border-color: currentColor;
-  }
-
-  .project-preview__image {
-    background: $dark-surface-raised-color;
-  }
-
-  .project-preview__footer {
-    color: $dark-text-secondary-color;
-  }
-
-  .project-preview__control:is(:hover, :focus-visible) {
-    color: $dark-link-color;
-    background: $dark-surface-raised-color;
-  }
-}
-
-body.project-preview-open {
-  overflow: hidden;
-}
-
-// The archive resets its last child's bottom margin; dialogs need both auto margins.
-.archive > dialog.project-preview {
-  margin: auto;
-}
-
-.project-preview {
-  position: fixed;
-  inset: 0;
-  width: min(68rem, calc(100% - 2rem));
-  height: fit-content;
-  max-width: none;
-  max-height: calc(100dvh - 2rem);
-  margin: auto;
-  padding: 0;
-  overflow: auto;
-  border: 1px solid $border-color;
-  border-radius: 8px;
-  background: $background-color;
-  color: $text-color;
-
-  &:not([open]) {
-    display: none;
-  }
-
-  &::backdrop {
-    background: rgba($dark-masthead-color, 0.8);
-  }
-}
-
-.project-preview__header,
-.project-preview__footer {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0.75rem;
-}
-
-.project-preview__header {
-  justify-content: space-between;
-
-  h2 {
-    margin: 0;
-    padding-left: 0.25rem;
-    font-size: $type-size-4;
-    font-weight: 600;
-    line-height: 1.3;
-  }
-}
-
-.project-preview__image {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  max-height: 66dvh;
-  background: $lighter-gray;
-
-  img {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    object-fit: contain;
-    transition: none;
-  }
-
-  [hidden] {
-    display: none;
-  }
-}
-
-.project-preview__error {
-  max-width: 36ch;
-  margin: 0;
-  padding: 1.5rem;
-  text-align: center;
-}
-
-.project-preview__footer {
-  justify-content: center;
-  color: $primary-color;
-  font-size: $type-size-7;
-
-  [data-preview-position] {
-    flex: 1;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-.project-preview__control {
-  display: inline-flex;
-  flex: 0 0 44px;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  color: inherit;
-  background: transparent;
-
-  &:is(:hover, :focus-visible) {
-    color: $link-color;
-    background: $lighter-gray;
+    background-color: $dark-surface-raised-color;
   }
 }
 

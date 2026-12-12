@@ -6,5 +6,5 @@ github: "https://github.com/patrykchojecki/chojecki.net"
 demo: "https://chojecki.net"
 image: "/images/projects/personal-website.png"
 image_variants: "avif"
-image_alt: "The chojecki.net personal website"
+image_alt: "An orange fountain pen nib on a warm brown gradient"
 ---

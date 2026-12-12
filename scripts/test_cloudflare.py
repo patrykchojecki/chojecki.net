@@ -24,7 +24,7 @@ class CloudflareTests(unittest.TestCase):
         (self.root / "assets/webfonts").mkdir(parents=True)
         (self.root / "assets/webfonts/icons.woff2").write_bytes(b"font-one")
         (self.root / "assets/css/main.css").write_text('body{color:black}@font-face{src:url("../webfonts/icons.woff2")}')
-        for name in ("main.min.js", "theme-toggle.js", "site-delight.js", "project-preview.js"):
+        for name in ("main.min.js", "theme-toggle.js", "site-delight.js"):
             (self.root / "assets/js" / name).write_text('console.log("ok")')
         self.html = '<link rel="stylesheet" href="/assets/css/main.css?v=100"><script src="/assets/js/main.min.js?v=100" defer></script><a href="/cv/">CV</a>'
         (self.root / "index.html").write_text(self.html)
@@ -77,9 +77,9 @@ class CloudflareTests(unittest.TestCase):
         self.assertIn(second["/assets/webfonts/icons.woff2"], (self.root / second["/assets/css/main.css"].lstrip("/")).read_text())
         self.assertIn(second["/assets/css/main.css"], (self.root / "index.html").read_text())
 
-    def test_project_preview_uses_a_cacheable_content_hash(self):
+    def test_script_changes_invalidate_the_cached_url_but_not_css(self):
         project_page = self.root / "projects.html"
-        script = "/assets/js/project-preview.js"
+        script = "/assets/js/site-delight.js"
         project_page.write_text(f'<script src="{script}?v=100" defer></script>')
         first = optimize(self.root)
         self.assertIn(f'src="{first[script]}"', project_page.read_text())

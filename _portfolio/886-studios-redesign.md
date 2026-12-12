@@ -4,7 +4,9 @@ summary: "The home of 886 Studios, its startup programs, portfolio, events, and 
 order: 4
 github: "https://github.com/886-Studios/886studios.com"
 demo: "https://www.886studios.com"
-image: "/images/projects/886studios-redesign.png"
-image_variants: "avif"
-image_alt: "The 886 Studios homepage"
+image: "/images/projects/886-studios.png"
+icon:
+  height: "92%"
+  gradient: "radial-gradient(ellipse, #321b4e, #170e23 85%)"
+image_alt: "The purple 886 Studios logo"
 ---

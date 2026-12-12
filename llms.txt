@@ -42,13 +42,10 @@ Best short summary: Patryk Chojecki is a Program Manager at 886 Studios, a ventu
 ## Projects
 
 - [Projects](https://chojecki.net/projects/): Apps, tools, and websites built by Patryk Chojecki.
-- [CherryTerminal](https://chojecki.net/projects/#cherry-terminal): A private portfolio tracker for holdings, cash, watchlists, and a clearer view of what you own.
-- [CherryCash](https://chojecki.net/projects/#cherry-cash): An iPhone app for sharing everyday expenses and trip costs with your partner.
-- [Personal Website](https://chojecki.net/projects/#personal-website): My home on the web for writing, projects, and life in Taipei.
-- [886 Studios Website](https://chojecki.net/projects/#886-studios-redesign): The home of 886 Studios, its startup programs, portfolio, events, and founder resources.
-- [ikigai Startup Portal](https://chojecki.net/projects/#ikigai-startup-portal): A private workspace for 886 Studios founders to share progress and track startup metrics.
-- [CmdZ](https://chojecki.net/projects/#cmdz): A small browser extension that reopens closed tabs with Command+Z or Ctrl+Z while keeping Undo intact.
-
+{% assign projects = site.portfolio | sort: "order" -%}
+{% for project in projects -%}
+- [{{ project.title }}](https://chojecki.net/projects/#{{ project.slug }}): {{ project.summary }}
+{% endfor %}
 ## Contact And Identity
 
 - [LinkedIn](https://www.linkedin.com/in/patryk-chojecki/): Preferred professional profile.

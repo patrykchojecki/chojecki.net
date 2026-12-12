@@ -288,7 +288,7 @@ defaults:
   - scope:
       path: "_pages/portfolio.html"
     values:
-      last_modified_at: "2026-10-24T18:00:00+08:00"
+      last_modified_at: "2026-12-12T13:01:00+08:00"
 
   # Retain the historical PDF URL without presenting the 2025 CV as current.
   - scope:

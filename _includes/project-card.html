@@ -5,21 +5,17 @@
 
 <article class="project-card" id="{{ project.slug }}" aria-labelledby="{{ project_heading_id }}">
   {% if project_image %}
-    <a class="project-card__media" href="{{ project_image | relative_url }}" data-project-preview data-project-title="{{ project.title | escape }}" aria-label="Preview {{ project.title | escape }} screenshot">
-      <picture>
-        {% if project.image_variants == "avif" %}
-        <source
-          type="image/avif"
-          srcset="{{ project_image_stem | append: '-480.avif' | relative_url }} 480w, {{ project_image_stem | append: '-960.avif' | relative_url }} 960w"
-          sizes="(max-width: 575px) calc(100vw - 2rem), (max-width: 924px) 42vw, 18.125rem">
-        {% endif %}
-        <img src="{{ project_image | relative_url }}" alt="{{ project.image_alt | default: project.title }}" decoding="async"{% if include.eager_image %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
-      </picture>
-      <span class="project-card__preview" aria-hidden="true">
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
-        Preview
-      </span>
-    </a>
+    <picture class="project-card__media"
+      {% if project.previous_slug %}id="{{ project.previous_slug | escape }}"{% endif %}
+      {% if project.icon %}style="--artwork-height: {{ project.icon.height | escape }}; background-image: {{ project.icon.gradient | escape }}"{% endif %}>
+      {% if project.image_variants == "avif" %}
+      <source
+        type="image/avif"
+        srcset="{{ project_image_stem | append: '-480.avif' | relative_url }} 480w, {{ project_image_stem | append: '-960.avif' | relative_url }} 960w"
+        sizes="(max-width: 575px) calc(100vw - 2rem), (max-width: 924px) 42vw, 18.125rem">
+      {% endif %}
+      <img src="{{ project_image | relative_url }}" alt="{{ project.image_alt | default: project.title | escape }}" decoding="async"{% if include.eager_image %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
+    </picture>
   {% endif %}
 
   <div class="project-card__body">
