@@ -5,5 +5,8 @@ order: 0
 demo: "/cherrycurrency/"
 image: "/images/projects/cherry-currency.png"
 image_variants: "avif"
-image_alt: "The Cherry Currency mascot on a cherry-colored gradient"
+icon:
+  height: "76%"
+  gradient: "radial-gradient(ellipse at 40% 28%, #67293d, #391624 55%, #210f1c)"
+image_alt: "The Cherry Currency mascot wearing gold half-moon glasses"
 ---

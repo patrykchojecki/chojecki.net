@@ -48,6 +48,7 @@
 }
 
 .project-card__media {
+  position: relative;
   display: flex;
   align-items: center;
   width: 100%;
@@ -56,14 +57,62 @@
   overflow: hidden;
   border-radius: 8px;
   background-color: $lighter-gray;
+  box-shadow: inset 0 1px rgba(#fff, 0.08);
 
   img {
+    position: relative;
     display: block;
     width: 100%;
     // Original icons have different amounts of transparent padding.
     height: var(--artwork-height, 100%);
     object-fit: contain;
   }
+
+  // Only the transparent illustrations cast a shadow. Keep the logos and type flat.
+  source + img {
+    filter: drop-shadow(0 0.3rem 0.45rem rgba(#000, 0.25));
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .project-card__media::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 45% 35%, rgba(#fff, 0.09), transparent 70%);
+    opacity: 0;
+    transition: opacity 240ms ease-out;
+  }
+
+  .project-card:is(:hover, :focus-within) .project-card__media::before {
+    opacity: 1;
+  }
+
+  // Limit the phosphor sweep to the glass inside the terminal's bezel.
+  #cherry-terminal:is(:hover, :focus-within) .project-card__media::after {
+    content: "";
+    position: absolute;
+    top: 25%;
+    left: 35%;
+    width: 27%;
+    height: 5%;
+    background: radial-gradient(ellipse, rgba(#fff, 0.32), transparent 70%);
+    opacity: 0;
+    animation: terminal-scan 540ms ease-out;
+  }
+
+  #cmdz:is(:hover, :focus-within) .project-card__media img {
+    animation: command-press 280ms ease-in-out;
+  }
+}
+
+@keyframes terminal-scan {
+  20%, 70% { opacity: 1; }
+  to { transform: translateY(460%); }
+}
+
+@keyframes command-press {
+  40% { transform: translateY(3%) scale(0.96); }
 }
 
 .project-card__body {

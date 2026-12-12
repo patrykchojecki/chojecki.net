@@ -66,6 +66,24 @@
         ],
         "createdAt": "2026-11-21T03:21:40.137Z",
         "reason": "Codex reviewed: this font renders decorative brand icons only, through the existing Font Awesome classes."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "rgba(0, 0, 0, 0.5)",
+        "files": [
+          "_sass/_dark-mode.scss"
+        ],
+        "createdAt": "2026-12-12T05:38:47.814Z",
+        "reason": "Design review confirmed DESIGN.md explicitly allows 50% black for dark dropdown shadows in the masthead and profile."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "rgba(0, 0, 0, 0.85)",
+        "files": [
+          "_sass/_dark-mode.scss"
+        ],
+        "createdAt": "2026-12-12T05:38:47.860Z",
+        "reason": "Design review confirmed the existing .show-modal backdrop uses 85% black only to dim the page behind the modal."
       }
     ]
   }

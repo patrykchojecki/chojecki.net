@@ -9,10 +9,11 @@
       {% if project.previous_slug %}id="{{ project.previous_slug | escape }}"{% endif %}
       {% if project.icon %}style="--artwork-height: {{ project.icon.height | escape }}; background-image: {{ project.icon.gradient | escape }}"{% endif %}>
       {% if project.image_variants == "avif" %}
+      {% comment %}Square art occupies up to 84% of the 16:9 frame height. The 34rem column and gutters fit at 504px.{% endcomment %}
       <source
         type="image/avif"
-        srcset="{{ project_image_stem | append: '-480.avif' | relative_url }} 480w, {{ project_image_stem | append: '-960.avif' | relative_url }} 960w"
-        sizes="(max-width: 575px) calc(100vw - 2rem), (max-width: 924px) 42vw, 18.125rem">
+        srcset="{{ project_image_stem | append: '-480.avif' | relative_url }} 480w, {{ project_image_stem | append: '-768.avif' | relative_url }} 768w"
+        sizes="(max-width: 503px) calc(47.25vw - 13px), (max-width: 924px) 20vw, 8.5rem">
       {% endif %}
       <img src="{{ project_image | relative_url }}" alt="{{ project.image_alt | default: project.title | escape }}" decoding="async"{% if include.eager_image %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
     </picture>

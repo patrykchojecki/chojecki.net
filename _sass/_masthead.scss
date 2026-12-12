@@ -31,6 +31,17 @@
   }
 }
 
+.masthead__wordmark {
+  display: block;
+  width: 7.5rem;
+  height: 1.5rem;
+  fill: $text-color;
+
+  html[data-theme="dark"] & {
+    fill: $dark-text-strong-color;
+  }
+}
+
 .masthead__menu {
   display: flex;
   align-items: center;

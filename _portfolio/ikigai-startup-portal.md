@@ -4,7 +4,7 @@ summary: "A private workspace for 886 Studios founders to share progress and tra
 order: 5
 image: "/images/projects/ikigai.png"
 icon:
-  height: "116%"
-  gradient: "radial-gradient(ellipse, #202550, #0c0e21 85%)"
+  height: "124%"
+  gradient: "radial-gradient(ellipse at 68% 0%, #293469, #131635 58%, #0a0d20)"
 image_alt: "The four violet shapes of the ikigai logo"
 ---

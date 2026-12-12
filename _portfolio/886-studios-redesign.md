@@ -6,7 +6,7 @@ github: "https://github.com/886-Studios/886studios.com"
 demo: "https://www.886studios.com"
 image: "/images/projects/886-studios.png"
 icon:
-  height: "92%"
-  gradient: "radial-gradient(ellipse, #321b4e, #170e23 85%)"
+  height: "96%"
+  gradient: "radial-gradient(ellipse at 32% 0%, #412761, #201232 58%, #130c20)"
 image_alt: "The purple 886 Studios logo"
 ---

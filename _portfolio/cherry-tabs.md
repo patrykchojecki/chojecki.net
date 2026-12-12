@@ -2,10 +2,11 @@
 title: "Cherry Tabs"
 previous_slug: "cherry-cash"
 summary: "An iPhone app for splitting expenses with a friend. Share a tab over iCloud and see who owes what."
-order: 2
+order: 1
 image: "/images/projects/cherry-tabs.png"
+image_variants: "avif"
 icon:
-  height: "79%"
-  gradient: "linear-gradient(135deg, #2f1f30, #120d17)"
+  height: "84%"
+  gradient: "radial-gradient(ellipse at 57% 32%, #58344e, #311e35 57%, #190f21)"
 image_alt: "Two red cherries, one winking, with a folded banknote for a leaf"
 ---
