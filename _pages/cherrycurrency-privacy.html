@@ -8,14 +8,16 @@ author_profile: false
 include_author_email: false
 ---
 
-<p>Updated 14 December 2026</p>
+<p>Updated 19 December 2026</p>
 <h2>Publisher and privacy contact</h2>
 <p>Patryk Chojecki · Taiwan<br><!--email_off--><a href="mailto:help@chojecki.net">help@chojecki.net</a><!--/email_off--></p>
 <h2>Summary</h2>
 <p>You can use Cherry Currency without creating an account. Conversions are calculated on your device. I do not sell personal information, share it for targeted advertising, or track people across apps or websites. The app contains no ads or analytics SDKs.</p>
 <h2>Exchange rates</h2>
-<p>The app and its widgets request a fixed US-dollar rate table from ExchangeRate.fun. If hourly quotes are missing, delayed or unavailable, they may request a US-dollar table from Frankfurter. Both services and their network providers receive your connection’s IP address and ordinary request information. The requests contain no amounts, pasted text, currency selections or purchase history. ExchangeRate.fun’s public documentation leaves request-log retention unspecified. Frankfurter says its API does not log IP addresses or request URLs and that its hosting provider supplies aggregate traffic statistics.</p>
+<p>The app and its widgets request a fixed US-dollar rate table from ExchangeRate.fun. If rates are missing, delayed or unavailable, the app may request a shared table of ExchangeRates.dev prices through a Cloudflare Worker and daily prices from Frankfurter. ExchangeRate.fun, Cloudflare and Frankfurter receive your connection’s IP address and ordinary request information when contacted. The Worker makes a separate request to ExchangeRates.dev and caches the rates for everyone. It stores no user records. The requests contain no amounts, pasted text, currency selections or purchase history. ExchangeRate.fun’s public documentation leaves request-log retention unspecified. Frankfurter says its API does not log IP addresses or request URLs and that its hosting provider supplies aggregate traffic statistics.</p>
 <p><a href="https://exchangerate.fun/docs/">ExchangeRate.fun API documentation</a></p>
+<p><a href="https://exchangerates.dev/docs/currency/live/">ExchangeRates.dev live rates</a></p>
+<p><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a></p>
 <p><a href="https://frankfurter.dev/#faq">Frankfurter API FAQ</a></p>
 <h2>Data on your devices</h2>
 <p>Your iPhone calculates conversions and interprets any price you paste into the converter. It saves your currency list, most recent amount, settings and downloaded rates. Stats saves only totals for conversions, swaps, copies and cherry jumps on your iPhone. You can clear these totals in Settings under Stats. The app and its widgets share rates and widget presets through local storage. If you use Apple Watch, your iPhone shares the ordered currency list and source currency with the paired watch. The devices can exchange saved rate tables. The watch stores its own last amount and source, and shares the list and rates with its widgets. Deleting the app on one device leaves the other device’s data in place. Device backups may contain earlier copies, which you can manage in your device or computer settings.</p>
