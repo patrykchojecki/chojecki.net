@@ -37,7 +37,7 @@ A fresh local build can differ from the deployed build, especially when Xbox dat
 | `CLOUDFLARE_API_TOKEN` | Actions secret | Token scoped to Account → Cloudflare Pages → Edit for that account; no DNS access needed |
 | `CLOUDFLARE_CUSTOM_DOMAIN_ACTIVE` | Repository variable | Set to `true` to verify `https://chojecki.net` after deployment |
 | `OPENXBL_API_KEY` | Actions secret, optional | Fetch live Xbox activity before building |
-| `STOCK_SNAPSHOT_TOKEN` | Actions secret | Read the monthly stock snapshot from the Worker |
+| `STOCK_SNAPSHOT_TOKEN` | `cloudflare-pages` environment secret | Read the public stock snapshot during the production build |
 
 The [Cloudflare workflow](../.github/workflows/cloudflare.yml) deploys on pushes to `master`, every six hours, and on manual dispatch. It verifies a preview before publishing the same files to production, then checks the Pages origin and configured custom domain. A failed post-deployment check does not automatically roll back the site; follow the [rollback procedure](cloudflare/README.md#rollback-procedure).
 
@@ -45,15 +45,27 @@ The [pull-request workflow](../.github/workflows/check.yml) runs validation and 
 
 ## Stock portfolio
 
-The [Worker](stocks/worker.mjs) runs on the first of each month at 00:00 UTC. It reads only ticker, instrument name and weight from columns B, C and J of the `Portfolio` tab using a [Google Sheets query](https://developers.google.com/chart/interactive/docs/spreadsheets). The source requires link-view access. Keep the spreadsheet ID in the Worker secret `SHEET_ID` and avoid putting the link or raw sheet data in this repository.
+Keep the spreadsheet **Restricted** to its owner and leave **Publish to web** off. Editors can change a bound script that runs as its creator. Keep the workbook URL, ID, raw rows and credentials out of Git, logs and deployment artifacts. The site and Worker need no permission to open Google Sheets.
 
-The Worker excludes funds and cash, recalculates weights relative to individual stocks and distributes rounding differences across the largest fractional remainders. Company names come from the [local snapshot](../_data/stocks.json) or [Nasdaq’s symbol directory](https://www.nasdaqtrader.com/trader.aspx?id=symboldirdefs). A new stock outside that directory needs a verified name in the local snapshot and a Worker redeploy. Invalid or unrecognized data leaves the previous snapshot and its date in KV.
+### Monthly update
 
-The Worker calculates the [allocation layout](stocks/allocation.mjs) from those final percentages and saves the positions and holdings together in KV. Changing a weight, adding a stock or closing a position automatically rearranges the slices, markers, connector bends and labels. The table keeps its descending weight order. Jekyll draws the static SVG and runs the same layout code with Node.js when the snapshot has no positions or its weights have changed. No coordinates need to be maintained by hand.
+1. On the first day of each month between 00:00 and 01:00 UTC, the [bound script](stocks/Export.gs) reads ticker, instrument and weight in columns B, C and J of the `Portfolio` tab. It drops cash, funds and closed positions. It divides each stock’s weight by the stock total and assigns leftover tenths by largest remainder. A position rounded to zero is omitted. Only the date and ticker/weight pairs totaling 100.0% leave Google in the export.
+2. The [Worker](stocks/worker.mjs) checks the authenticated upload, resolves company names and stages the public data for 24 hours. Its scheduled runs at 02:00, 08:00, 14:00 and 20:00 UTC on the first accept one snapshot for the day. A missing or invalid export leaves the previous date and holdings in place.
+3. The next six-hourly Pages build [validates the response](stocks/fetch-snapshot.mjs) and verifies the [chart layout](stocks/allocation.mjs) against those same tenths. A failed read or validation stops deployment. Local and pull-request builds use the [checked-in snapshot](../_data/stocks.json) offline. Every bar, slice, pin, connector and label derives from the public weights.
 
-The Cloudflare Pages workflow reads `/stocks.json` with a bearer token before building. The first authenticated read seeds an empty namespace. Following reads return the saved snapshot. The existing six-hour build schedule publishes the next update. A failed download stops that deployment so an older checked-in snapshot cannot replace a newer one. Local and pull-request builds run offline with the checked-in snapshot.
+For unrecognized stocks, Google and Cloudflare independently download [Nasdaq’s symbol directory](https://www.nasdaqtrader.com/trader.aspx?id=symboldirdefs) without sending holdings. Verify a new stock outside that directory before adding its ticker to the script and its public name to the local snapshot. Update the bound script and redeploy the Worker together. Keep sharing restricted when troubleshooting.
 
-The Worker deploys separately from Pages. From the repository root, use `npx wrangler@4.156.1 deploy --config scripts/stocks/wrangler.jsonc` in the same Cloudflare account. Preserve the existing KV namespace. To rotate access, set the same new random value for Worker secret `READ_TOKEN` and Actions secret `STOCK_SNAPSHOT_TOKEN`. Run `npm test` for normalization, access and failure-handling tests.
+### Setup and rotation
+
+1. As the owner, open **Extensions → Apps Script** in the private sheet. Review and save [Export.gs](stocks/Export.gs) with `@OnlyCurrentDoc`. Do not deploy a web app. Run `prepareExport`. Check the stock count and the requested permissions for the current document, external requests and scheduled execution.
+2. Set the Worker secret `PUBLISH_TOKEN_SHA256` to the verifier shown by that run. The publisher token stays in the owner’s Apps Script user properties. To rotate it, remove only the `publisher` user property in that project, rerun `prepareExport` and replace the verifier.
+3. Generate an independent 32-byte random read token encoded as 64 lowercase hex characters. Save it as `STOCK_SNAPSHOT_TOKEN` in the GitHub `cloudflare-pages` environment. Set the Worker secret `READ_TOKEN_SHA256` to the lowercase SHA-256 hex digest of the token text with no newline. Replace both values together on rotation. Pass credentials via protected inputs, never command arguments.
+4. Run `npm run check`. Deploy the Worker separately with `npx wrangler@4.156.1 deploy --config scripts/stocks/wrangler.jsonc`. Preserve the existing KV namespace. Only on first setup, seed `stocks.json` with a reviewed public snapshot containing just `updated` and `holdings`.
+5. Run `enableMonthlyExport`. It validates the export without changing KV, then installs the monthly trigger if absent. Verify one trigger for `publishMonthly`. To pause updates, remove that trigger. Check the Apps Script execution status, Worker schedule and last successful Pages build if the published date falls behind.
+
+The public weights can be archived and compared with market prices. One decimal reduces precision but does not prevent estimates, especially if a portfolio value or the size of one position is known. Earlier snapshots can remain in Git history or third-party copies.
+
+### Page content
 
 The [page front matter](../_pages/stocks.html) stores full names and colors under `companies` so they survive monthly updates. New holdings use their snapshot name and ticker’s initial by default. To add a mark, put a symbol with the ticker as its ID in the [local SVG sprite](../images/stock-marks.svg) and set its color under `companies`. The same color follows the holding from the table to the pie as rankings change.
 

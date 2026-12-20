@@ -72,7 +72,7 @@ Read [PRODUCT.md](PRODUCT.md) for content constraints and [DESIGN.md](DESIGN.md)
 
 ## Deployment and maintenance
 
-The [stock portfolio](./_pages/stocks.html) uses a [checked-in snapshot](./_data/stocks.json) for local and pull-request builds. A separate [monthly Cloudflare Worker](./scripts/README.md#stock-portfolio) supplies the production build. The tables, charts and update date render as static HTML and SVG. On touchscreens, the site script highlights a holding or benchmark while the reader presses it.
+The [stock portfolio](./_pages/stocks.html) uses a [public snapshot](./_data/stocks.json) for local and pull-request builds. The [monthly export](./scripts/README.md#stock-portfolio) rounds stock weights to tenths inside the private spreadsheet. Cloudflare supplies the validated snapshot to production. The tables, charts and update date render as static HTML and SVG. On touchscreens, the site script highlights a holding or benchmark while the reader presses it.
 
 Security reporting is configured in [`.well-known/security.txt`](.well-known/security.txt),
 following [RFC 9116](https://www.rfc-editor.org/rfc/rfc9116.html) and
