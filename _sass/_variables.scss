@@ -197,6 +197,6 @@ $susy: (
 
 $border-radius              : 4px;
 $box-shadow                 : 0 4px 16px rgba(0,0,0,0.06);
-$navicon-width              : 28px;
-$navicon-height             : 4px;
-$global-transition          : all 0.2s ease-in-out;
+$site-width                 : 860px;
+$menu-shadow                : 0 8px 24px rgba(#000, 0.12);
+$global-transition          : color 160ms ease, background-color 160ms ease, border-color 160ms ease;

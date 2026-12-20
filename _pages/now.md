@@ -11,18 +11,6 @@ redirect_from:
   - /now.html
 ---
 
-{% include base_path %}
-
-{% if page.header.overlay_color or page.header.overlay_image or page.header.image %}
-  {% include page__hero.html %}
-{% endif %}
-
-{% if page.url != "/" and site.breadcrumbs %}
-  {% unless paginator %}
-    {% include breadcrumbs.html %}
-  {% endunless %}
-{% endif %}
-
 ## About this Page
 
 This is a /now page inspired by [Derek Sivers](https://sive.rs). This is the place where I describe what I've been up to recently, what I'm currently focused on, and talk about some short-term goals. When I first learned about this concept, it immediately appeared very appealing to me because I rarely use social media.
@@ -37,4 +25,4 @@ I feel a bit guilty for not updating this page in such a long time. I guess a lo
 
 {% include xbox-activity.html %}
 
-Last updated on 28 July 2026 in Taipei, Taiwan 🇹🇼.
+{% include last-updated.html location=true %}

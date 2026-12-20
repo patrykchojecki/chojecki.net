@@ -1,48 +1,51 @@
 (function () {
   'use strict';
 
-  var root = document.documentElement;
-  var progressBar = document.querySelector('.site-progress__bar');
-  var updateQueued = false;
+  function initProgress(bar) {
+    const root = document.scrollingElement || document.documentElement;
+    const nativeTimeline = window.CSS && CSS.supports('animation-timeline: scroll(root block)');
+    let range = 0;
+    let pending = false;
 
-  function updateProgress() {
-    updateQueued = false;
-    if (!progressBar) return;
+    function paint() {
+      pending = false;
+      if (bar.hidden) return;
+      // Safari's rubber-band scrolling can take scrollY outside the document.
+      const progress = Math.max(0, Math.min(1, window.scrollY / range));
+      bar.style.transform = 'scaleX(' + progress + ')';
+    }
 
-    var scrollRange = root.scrollHeight - window.innerHeight;
-    var hasProgress = scrollRange > 160;
-    var progress = hasProgress ? window.scrollY / scrollRange : 0;
+    function measure() {
+      range = root.scrollHeight - root.clientHeight;
+      bar.hidden = range <= 160;
+      if (!nativeTimeline && !bar.hidden) paint();
+    }
 
-    root.classList.toggle('has-site-progress', hasProgress);
-    root.style.setProperty('--site-progress', Math.max(0, Math.min(1, progress)));
+    if (nativeTimeline) {
+      bar.classList.add('site-progress--native');
+    } else {
+      window.addEventListener('scroll', function () {
+        if (pending || bar.hidden) return;
+        pending = true;
+        requestAnimationFrame(paint);
+      }, { passive: true });
+    }
+
+    measure();
+    window.addEventListener('pageshow', measure);
+    window.addEventListener('resize', measure);
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
   }
 
-  function queueProgressUpdate() {
-    if (updateQueued) return;
-    updateQueued = true;
-    window.requestAnimationFrame(updateProgress);
+  const bar = document.querySelector('.site-progress');
+  if (bar) initProgress(bar);
+
+  for (const image of document.querySelectorAll('img[data-resilient-image]')) {
+    function showFallback() {
+      image.hidden = true;
+    }
+
+    if (image.complete && !image.naturalWidth) showFallback();
+    else image.addEventListener('error', showFallback, { once: true });
   }
-
-  function initResilientImages() {
-    Array.prototype.forEach.call(document.querySelectorAll('img[data-resilient-image]'), function (image) {
-      function hideUnavailableImage() {
-        image.hidden = true;
-        image.removeEventListener('error', hideUnavailableImage);
-      }
-
-      image.addEventListener('error', hideUnavailableImage);
-
-      if (image.complete && image.naturalWidth === 0) {
-        hideUnavailableImage();
-      }
-    });
-  }
-
-  if (progressBar) {
-    updateProgress();
-    window.addEventListener('scroll', queueProgressUpdate, { passive: true });
-    window.addEventListener('resize', queueProgressUpdate);
-  }
-
-  initResilientImages();
 }());

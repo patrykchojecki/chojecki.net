@@ -16,5 +16,6 @@
     }
 
     document.documentElement.setAttribute('data-theme', theme);
+    if (theme === 'dark') document.querySelector('meta[name="theme-color"]').content = '#141414';
   }());
 </script>

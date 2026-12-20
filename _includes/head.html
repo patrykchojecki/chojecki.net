@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 
 <!-- Theme: apply before stylesheet to prevent flash of unstyled content -->
+<meta name="theme-color" content="#de7536">
 {% include theme-bootstrap.html %}
 
 <!-- SEO -->
@@ -19,14 +20,3 @@
 {% assign asset_version = site.github.build_revision | default: site.asset_version %}
 {% unless asset_version %}{% assign asset_version = site.time | date: '%s' %}{% endunless %}
 <link rel="stylesheet" href="{{ base_path }}/assets/css/main.css?v={{ asset_version }}">
-
-<meta name="theme-color" content="#de7536">
-<script>
-  (function () {
-    var meta = document.querySelector('meta[name="theme-color"]');
-    var theme = document.documentElement.getAttribute('data-theme');
-    if (meta && theme === 'dark') {
-      meta.setAttribute('content', '#141414');
-    }
-  }());
-</script>

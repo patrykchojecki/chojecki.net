@@ -15,14 +15,8 @@ redirect_from:
   - /projects/cmdz/
 ---
 
-{% include base_path %}
-
 <div class="projects-page">
-  <div class="projects-intro">
-    <p>
-      A few apps, tools, and websites I’ve built.
-    </p>
-  </div>
+  <p class="projects-intro">A few apps, tools, and websites I’ve built.</p>
 
   {% assign projects = site.portfolio | sort: "order" %}
   <div class="project-grid">

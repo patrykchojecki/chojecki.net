@@ -11,8 +11,7 @@ redirect_from:
   - /resume
 ---
 
-{% include base_path %}
-<p class="cv-meta">Last updated <time datetime="2026-10-29">29 October 2026</time> · Taipei, Taiwan <span role="img" aria-label="Taiwan">🇹🇼</span></p>
+{% include last-updated.html location=true %}
 
 <hr class="cv-divider">
 

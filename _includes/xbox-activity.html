@@ -10,6 +10,12 @@
 {% endif %}
 
 {% if xbox and xbox.profile and xbox.game %}
+{% comment %}A local or reused snapshot may still carry yesterday’s relative labels.{% endcomment %}
+{% if xbox.updatedAt %}
+  {% assign snapshot_day = xbox.updatedAt | date: "%s" | date: "%F" %}
+  {% assign build_day = site.time | date: "%F" %}
+  {% if snapshot_day != build_day %}{% assign xbox_saved = true %}{% endif %}
+{% endif %}
 <section class="xbox-activity" aria-labelledby="xbox-activity-title">
   <header class="xbox-activity__header">
     <h2 id="xbox-activity-title" class="xbox-activity__title">What I’m Playing</h2>

@@ -29,17 +29,27 @@ npm run check
 
 This runs the JavaScript and Python regression tests, rebuilds JavaScript, builds the production site into `_site/`, and checks internal links, fragments, assets, landmarks, structured data, sitemap entries, and publication exclusions.
 
+To test the built site in Chromium and WebKit, run the following after `npm run check`. Install the browsers once and again after Playwright upgrades.
+
+```sh
+npx playwright install --only-shell chromium webkit
+npm run test:browser
+```
+
+The browser suite starts a temporary server on `127.0.0.1:4175`. It covers responsive layouts, enlarged text, keyboard and touch navigation, reading progress, theme changes and use without JavaScript. It blocks external requests and writes failure details under `tmp/browser-results/`.
+
 | Command | Purpose |
 | --- | --- |
 | `npm run serve` | Serve the development site on port 4001 |
 | `npm run watch:js` | Rebuild the main JavaScript bundle on source changes |
 | `npm test` | Run the OpenXBL regression tests |
+| `npm run test:browser` | Exercise the current `_site/` build in Chromium and WebKit |
 | `npm run test:seo` | Run all Python checks’ regression tests, including hosting and assets |
 | `npm run build` | Build JavaScript and the production site, then validate the output |
 | `npm run check:site` | Validate an existing `_site/` build |
 | `npm run check:live` | Check the published site’s discovery resources |
 
-Pull requests run [Check site](.github/workflows/check.yml), including Cloudflare packaging and a check that generated JavaScript is committed. This workflow needs no deployment secrets and does not publish the site.
+Pull requests run [Check site](.github/workflows/check.yml), including Cloudflare packaging, browser tests against the packaged site and a check that generated JavaScript is committed. This workflow needs no deployment secrets and does not publish the site.
 
 ## Where to edit
 

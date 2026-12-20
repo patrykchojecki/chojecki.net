@@ -20,6 +20,7 @@
 html[data-theme="dark"] {
 
   color-scheme: dark;
+  accent-color: $dark-link-color;
   background-color: $dark-background-color;
 
   // -------------------------------------------------------------------------
@@ -132,9 +133,24 @@ html[data-theme="dark"] {
     border-bottom-color: $dark-border-color;
   }
 
-  .greedy-nav {
-    background: $dark-masthead-color;
+  .masthead__menu button {
+    color: $dark-text-secondary-color;
 
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: $dark-surface-raised-color;
+        color: $dark-link-color;
+      }
+    }
+
+    &:active,
+    &[aria-expanded="true"] {
+      background: $dark-control-color;
+      color: $dark-link-color;
+    }
+  }
+
+  .greedy-nav {
     a {
       color: $dark-text-secondary-color;
 
@@ -143,69 +159,24 @@ html[data-theme="dark"] {
       }
     }
 
-    // hamburger button
-    button:not(.theme-toggle) {
-      background-color: $dark-control-color;
-
-      &:focus {
-        outline-color: $dark-link-color;
-      }
-    }
-
-    // nav underline indicator
-    .visible-links a:before {
-      background: color.mix($dark-background-color, $dark-link-color, 50%);
+    .visible-links a::before {
+      background: $dark-link-color;
     }
 
     .visible-links a[aria-current] {
       color: $dark-text-strong-color;
-
-      &:before {
-        background: $dark-link-color;
-      }
     }
 
-    // overflow dropdown
     .hidden-links {
       background: $dark-surface-color;
       border-color: $dark-border-color;
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 8px 24px rgba(#000, 0.35);
 
-      a:hover {
+      a:hover,
+      a[aria-current] {
         background: $dark-surface-raised-color;
         color: $dark-link-color;
       }
-
-      li {
-        border-bottom-color: $dark-border-color;
-      }
-
-      // dropdown arrow border (outer)
-      &:before {
-        border-color: $dark-border-color transparent;
-      }
-
-      // dropdown arrow fill (inner)
-      &:after {
-        border-color: $dark-surface-color transparent;
-      }
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // Theme toggle button
-  // -------------------------------------------------------------------------
-
-  .theme-toggle {
-    color: $dark-text-secondary-color;
-
-    &:hover {
-      color: $dark-link-color;
-      background-color: $dark-surface-raised-color;
-    }
-
-    &:focus {
-      outline-color: $dark-link-color;
     }
   }
 
@@ -228,10 +199,15 @@ html[data-theme="dark"] {
     color: $dark-text-color !important;
     border-color: $dark-border-color !important;
 
-    &:hover {
-      background-color: $dark-background-color;
-      color: $dark-text-color !important;
-      border-color: $dark-link-color !important;
+    &[aria-expanded="true"] {
+      color: $dark-link-color !important;
+      border-color: currentColor !important;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        border-color: $dark-link-color !important;
+      }
     }
   }
 
@@ -240,26 +216,15 @@ html[data-theme="dark"] {
     color: $dark-link-color;
   }
 
-  // Social links dropdown (mobile)
   .author__urls {
     background: $dark-surface-color;
     border-color: $dark-border-color;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 8px 24px rgba(#000, 0.35);
 
     @include breakpoint($large) {
       background: transparent;
       border: 0;
       box-shadow: none;
-    }
-
-    // dropdown triangle — outer (border)
-    &:before {
-      border-color: $dark-border-color transparent;
-    }
-
-    // dropdown triangle — inner (fill)
-    &:after {
-      border-color: $dark-surface-color transparent;
     }
   }
 
@@ -397,8 +362,9 @@ html[data-theme="dark"] {
     color: $dark-muted-color;
   }
 
-  .page__date {
-    color: $dark-muted-color;
+  .page__date,
+  .page__updated {
+    color: $dark-text-secondary-color;
   }
 
   // Related posts title
@@ -415,7 +381,7 @@ html[data-theme="dark"] {
   // -------------------------------------------------------------------------
 
   .archive__subtitle {
-    color: $dark-muted-color;
+    color: $dark-text-secondary-color;
     border-bottom-color: $dark-border-color;
   }
 
@@ -425,22 +391,14 @@ html[data-theme="dark"] {
 
   .page__footer {
     background-color: $dark-footer-color;
-    border-top-color: $dark-border-color;
-    color: $dark-muted-color;
-
-    .fas,
-    .fab,
-    .far,
-    .fal {
-      color: $dark-muted-color;
-    }
+    border-color: $dark-border-color;
+    color: $dark-text-secondary-color;
 
     a {
-      color: $dark-muted-color;
+      color: inherit;
 
       &:hover {
         color: $dark-link-color;
-        text-decoration: underline;
       }
     }
   }
@@ -631,16 +589,6 @@ html[data-theme="dark"] {
   }
 
   // -------------------------------------------------------------------------
-  // Navicons (hamburger bars) — white bars on dark background
-  // -------------------------------------------------------------------------
-
-  .navicon,
-  .navicon:before,
-  .navicon:after {
-    background: $dark-text-secondary-color;
-  }
-
-  // -------------------------------------------------------------------------
   // Utilities
   // -------------------------------------------------------------------------
 
@@ -747,29 +695,5 @@ html[data-theme="dark"] {
     .vg  { color: $dark-syntax-text-color } /* Variable.Global */
     .vi  { color: $dark-syntax-text-color } /* Variable.Instance */
     .il  { color: $dark-syntax-purple-color } /* Literal.Number.Integer.Long */
-  }
-}
-
-// -------------------------------------------------------------------------
-// Smooth transitions on toggle (added to body after first paint via JS)
-// -------------------------------------------------------------------------
-
-html.theme-transitions,
-html.theme-transitions body,
-html.theme-transitions .masthead,
-html.theme-transitions .greedy-nav,
-html.theme-transitions .author__urls,
-html.theme-transitions .page__footer {
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html.theme-transitions,
-  html.theme-transitions body,
-  html.theme-transitions .masthead,
-  html.theme-transitions .greedy-nav,
-  html.theme-transitions .author__urls,
-  html.theme-transitions .page__footer {
-    transition: none !important;
   }
 }

@@ -1,0 +1,4 @@
+{% assign last_update = page.last_modified_at | default: page.modified %}
+<p class="page__updated">
+  Last updated <time datetime="{{ last_update | date: '%Y-%m-%d' }}">{{ last_update | date: '%-d %B %Y' }}</time>{% if include.location %} · {{ site.author.location }} <span role="img" aria-label="Taiwan">🇹🇼</span>{% endif %}
+</p>

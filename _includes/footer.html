@@ -1,27 +1,27 @@
-{% include base_path %}
-
-{% if site.author.github or site.author.bitbucket or site.atom_feed.hide != true %}
-<div class="page__footer-follow">
-  <ul class="social-icons">
-    {% if site.data.ui-text[site.locale].follow_label %}
-      <li><strong>{{ site.data.ui-text[site.locale].follow_label }}</strong></li>
-    {% endif %}
-    {% if site.author.mastodon %}
-      <li><a rel="me" href="https://{{ site.author.mastodon }}"><i class="fab fa-fw fa-mastodon" aria-hidden="true"></i> Mastodon</a></li>
-    {% endif %}
-    {% if site.author.bitbucket %}
-      <li><a href="https://bitbucket.org/{{ site.author.bitbucket }}"><i class="fab fa-fw fa-bitbucket" aria-hidden="true"></i> Bitbucket</a></li>
-    {% endif %}
-    {% if site.author.bluesky %}
-    <li><a href="{{ site.author.bluesky }}"><i class="fab fa-fw fa-bluesky" aria-hidden="true"></i> Bluesky</a></li>
-    {% endif %}
-    {% if site.atom_feed.hide != true %}
-    <li><a href="{% if site.atom_feed.path %}{{ site.atom_feed.path }}{% else %}{{ base_path }}/feed.xml{% endif %}"><i class="fas fa-fw fa-rss" aria-hidden="true"></i> {{ site.data.ui-text[site.locale].feed_label | default: "Feed" }}</a></li>
-    {% endif %}
-  </ul>
-</div>
-{% endif %}
-
-<div class="page__footer-copyright">
-  &copy; 2020-{{ site.time | date: '%Y' }} {{ site.name | default: site.title }}.
-</div>
+<footer class="page__footer">
+  <div class="page__footer-inner">
+    <nav aria-label="Footer">
+      <a href="{{ '/sitemap/' | relative_url }}">Sitemap</a>
+      <a href="{{ '/terms/' | relative_url }}">Terms &amp; Privacy</a>
+      {% if site.atom_feed.hide != true %}
+        <a href="{{ site.atom_feed.path | default: '/feed.xml' | relative_url }}"><i class="fas fa-rss" aria-hidden="true"></i> {{ site.data.ui-text[site.locale].feed_label | default: "Feed" }}</a>
+      {% endif %}
+      {% if site.author.mastodon %}
+        <a rel="me" href="https://{{ site.author.mastodon }}">Mastodon</a>
+      {% endif %}
+      {% if site.author.bluesky %}
+        <a rel="me" href="{{ site.author.bluesky }}">Bluesky</a>
+      {% endif %}
+      {% if site.author.bitbucket %}
+        <a href="https://bitbucket.org/{{ site.author.bitbucket }}">Bitbucket</a>
+      {% endif %}
+    </nav>
+    <small>&copy; 2020–{{ site.time | date: '%Y' }} {{ site.name | default: site.title }}</small>
+    <a class="page__footer-top" href="#top">
+      Back to top
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 14V2m-5 5 5-5 5 5"/>
+      </svg>
+    </a>
+  </div>
+</footer>

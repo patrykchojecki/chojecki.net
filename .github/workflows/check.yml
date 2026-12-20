@@ -50,3 +50,8 @@ jobs:
 
       - name: Check that generated JavaScript is committed
         run: git diff --exit-code -- assets/js/main.min.js
+
+      - name: Test the packaged site in Chromium and WebKit
+        run: |
+          npx playwright install --with-deps --only-shell chromium webkit
+          npm run test:browser

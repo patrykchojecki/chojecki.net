@@ -1,0 +1,209 @@
+import { expect, test } from '@playwright/test';
+
+const phone = { width: 390, height: 844 };
+const desktop = { width: 1280, height: 800 };
+
+test.beforeEach(async ({ page }) => {
+  // Keep the tests offline and exercise the Xbox artwork fallback.
+  await page.route('https://**', route => route.abort());
+  page.on('pageerror', error => { throw error; });
+});
+
+test('the public pages fit narrow phones, tablets and desktop screens', async ({ page }) => {
+  for (const path of ['/', '/cv/', '/projects/', '/now/', '/cherrycurrency/',
+    '/cherrycurrency/privacy/', '/cherrycurrency/support/', '/terms/', '/sitemap/', '/404.html']) {
+    await page.goto(path);
+    await expect(page.getByRole('main')).toBeVisible();
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect.poll(() => page.locator('.masthead__wordmark').evaluate(svg => svg.getBBox().width)).toBeGreaterThan(0);
+    for (const width of [320, 390, 768, 925, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(() => page.evaluate(() => {
+        const root = document.documentElement;
+        const nav = document.getElementById('site-nav');
+        const menu = nav.querySelector('button');
+        const lastLink = nav.querySelector('.visible-links li:last-child');
+        const edge = menu.hidden ? nav.getBoundingClientRect().right : menu.getBoundingClientRect().left;
+        return root.scrollWidth <= root.clientWidth && lastLink.getBoundingClientRect().right <= edge;
+      }), { message: path + ' at ' + width + 'px' }).toBe(true);
+    }
+  }
+});
+
+test('enlarged text reflows without horizontal scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  for (const path of ['/terms/', '/cherrycurrency/', '/cherrycurrency/support/', '/cherrycurrency/privacy/']) {
+    await page.goto(path);
+    await page.addStyleTag({ content: 'html { font-size: 28px; }' });
+    await page.getByRole('button', { name: 'More pages' }).click();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await expect(page.locator('.hidden-links')).toBeInViewport();
+  }
+});
+
+for (const fallback of [false, true]) {
+  test('reading progress follows scrolling and layout changes' + (fallback ? ' without CSS timelines' : ''), async ({ page }) => {
+    if (fallback) {
+      await page.addInitScript(() => {
+        const supports = CSS.supports.bind(CSS);
+        CSS.supports = (...args) => !args[0].includes('animation-timeline') && supports(...args);
+      });
+    }
+    await page.goto('/cv/');
+    const bar = page.locator('.site-progress');
+    await expect(bar).toHaveCSS('transition-duration', '0s');
+    const ratio = () => bar.evaluate(el => el.getBoundingClientRect().width / document.documentElement.clientWidth);
+    for (const fraction of [0.5, 1, 0.25, 0]) {
+      await page.evaluate(f => {
+        const root = document.documentElement;
+        scrollTo({ top: (root.scrollHeight - root.clientHeight) * f, behavior: 'instant' });
+      }, fraction);
+      await expect.poll(ratio).toBeCloseTo(fraction, 2);
+    }
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/terms/');
+    await expect(bar).toBeHidden();
+    await page.locator('#main').evaluate(el => { el.style.minHeight = '200vh'; });
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(ratio).toBeCloseTo(1, 2);
+    await page.getByRole('link', { name: 'Back to top' }).click();
+    await expect.poll(ratio).toBe(0);
+  });
+}
+
+test('keyboard users can skip the header and keep focus as navigation collapses', async ({ page, browserName }) => {
+  // WebKit on macOS uses Option-Tab to include links in keyboard traversal.
+  const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await page.goto('/cv/');
+  await page.keyboard.press(tab);
+  await expect(page.getByText('Skip to main content')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+  const now = page.locator('#site-nav a[href="/now/"]');
+  const menu = page.getByRole('button', { name: 'More pages' });
+  await now.focus();
+  await page.setViewportSize(phone);
+  await expect(menu).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press(tab);
+  await expect(page.locator('.hidden-links a').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await page.setViewportSize(desktop);
+  await expect(now).toBeVisible();
+  await expect(page.locator('.visible-links a')).toHaveCount(5);
+
+  await page.getByRole('link', { name: 'Back to top' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#top$/);
+  await page.keyboard.press(tab);
+  await expect(page.getByRole('link', { name: 'chojecki.net home' })).toBeFocused();
+});
+
+test('Follow keeps its expanded colors under the pointer and closes with Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 520, height: 730 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const follow = page.getByRole('button', { name: 'Follow' });
+  const colors = () => follow.evaluate(button => {
+    const style = getComputedStyle(button);
+    return [style.color, style.backgroundColor];
+  });
+  await follow.click();
+  await expect(follow).toHaveAttribute('aria-expanded', 'true');
+  const hovered = await colors();
+  await page.mouse.move(0, 0);
+  await expect.poll(colors).toEqual(hovered);
+  await page.getByRole('link', { name: 'Email' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(follow).toBeFocused();
+  await expect(follow).toHaveAttribute('aria-expanded', 'false');
+});
+
+test.describe('phone', () => {
+  test.use({ viewport: phone, hasTouch: true, isMobile: true });
+
+  test('project images load as they scroll into view', async ({ page }) => {
+    await page.goto('/projects/');
+    const artwork = page.locator('.project-card__media img');
+    await expect(artwork.first()).toBeVisible();
+    for (const image of await artwork.all()) {
+      await image.scrollIntoViewIfNeeded();
+      await image.evaluate(img => img.decode());
+    }
+  });
+
+  test('menus dismiss on outside taps and reach the project and support pages', async ({ page }) => {
+    await page.goto('/');
+    const follow = page.getByRole('button', { name: 'Follow' });
+    const menu = page.getByRole('button', { name: 'More pages' });
+    await follow.tap();
+    await expect(page.locator('#author-links')).toBeVisible();
+    await menu.tap();
+    await expect(follow).toHaveAttribute('aria-expanded', 'false');
+    await page.locator('h1').tap();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await menu.tap();
+    await page.setViewportSize({ ...phone, height: 700 });
+    await page.getByRole('link', { name: 'Projects', exact: true }).tap();
+    await expect(page.locator('#site-nav [aria-current="page"]')).toHaveText('Projects');
+    await page.locator('#cherry-currency a').tap();
+    await page.getByRole('link', { name: 'Help & Support' }).tap();
+    await expect(page.locator('h1')).toHaveText('Help & Support');
+    await expect(page.locator('#site-nav [aria-current="true"]')).toHaveText('Projects');
+  });
+
+  test('theme follows the system until selected and stays in sync across pages', async ({ page }) => {
+    await page.goto('/');
+    const theme = page.getByRole('button', { name: 'Dark mode' });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(theme).toHaveAttribute('aria-pressed', 'true');
+    await theme.tap();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.goto('/now/');
+    await expect(theme).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#de7536');
+    await theme.tap();
+    await expect(theme).toHaveAttribute('aria-pressed', 'true');
+    await page.goBack();
+    await expect(theme).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#141414');
+  });
+
+  test('rapid theme changes work even with storage blocked', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() { throw new DOMException('Storage blocked', 'SecurityError'); },
+      });
+    });
+    await page.goto('/');
+    const theme = page.getByRole('button', { name: 'Dark mode' });
+    await theme.evaluate(button => {
+      for (let i = 0; i < 3; i++) {
+        button.dispatchEvent(new MouseEvent('click', { detail: 1, clientX: 350, clientY: 36 }));
+      }
+    });
+    await expect(theme).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await theme.tap();
+    await expect(theme).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, viewport: phone });
+
+  test('navigation and contact links are available', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('button')).toHaveCount(0);
+    await expect(page.locator('#site-nav a:visible')).toHaveCount(5);
+    await expect(page.getByRole('link', { name: 'Email' })).toBeVisible();
+    await page.getByRole('link', { name: 'Projects', exact: true }).click();
+    await expect(page.locator('h1')).toHaveText('Projects');
+    await page.getByRole('link', { name: 'Back to top' }).click();
+    await expect(page).toHaveURL(/#top$/);
+  });
+});

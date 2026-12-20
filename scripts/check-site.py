@@ -270,7 +270,8 @@ def check_site(directory):
                 if fragment and fragment not in pages[target].ids:
                     errors.append(f"{relative}: missing fragment {reference}")
 
-    for unwanted in (".geo", "scripts", "PRODUCT.md", "DESIGN", "design-qa.md", "AGENTS.md", "markdown", "non-menu-page", "archive-layout-with-content"):
+    for unwanted in (".geo", "scripts", "tmp/browser-results", "PRODUCT.md", "DESIGN", "DESIGN.md",
+                     "design-qa.md", "AGENTS.md", "markdown", "non-menu-page", "archive-layout-with-content"):
         if (root / unwanted).exists():
             errors.append(f"Internal source or template demo was published: {unwanted}")
 

@@ -28,3 +28,6 @@ id_ecdsa*
 id_dsa*
 credentials*.json
 secrets*.json
+
+# Local Playwright results
+tmp/browser-results/

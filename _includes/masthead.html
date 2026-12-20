@@ -1,9 +1,9 @@
 {% include base_path %}
 
-<div class="masthead">
+<header id="top" class="masthead">
   <div class="masthead__inner-wrap">
     <div class="masthead__menu">
-      <nav id="site-nav" class="greedy-nav">
+      <nav id="site-nav" class="greedy-nav" aria-label="Main">
         <ul class="visible-links">
           <li class="masthead__menu-item masthead__menu-item--lg">
             <a href="{{ base_path }}/" aria-label="chojecki.net home">
@@ -12,21 +12,19 @@
               </svg>
             </a>
           </li>
+          {% assign section = page.url | split: "/" | slice: 1 | first %}
           {% for link in site.data.navigation.main %}
-            {% if link.url contains 'http' %}
-              {% assign domain = '' %}
-              {% else %}
-              {% assign domain = base_path %}
-            {% endif %}
-            <li class="masthead__menu-item"><a href="{{ domain }}{{ link.url }}"{% if page.url == link.url %} aria-current="page"{% elsif page.collection == "portfolio" and link.url == "/projects/" %} aria-current="true"{% endif %}>{{ link.title }}</a></li>
+            <li class="masthead__menu-item">
+              <a href="{{ link.url | relative_url }}"{% if page.url == link.url %} aria-current="page"{% elsif link.section and section == link.section %} aria-current="true"{% endif %}>{{ link.title | escape }}</a>
+            </li>
           {% endfor %}
         </ul>
-        <button type="button" aria-label="Toggle menu" aria-controls="site-nav-hidden-links" aria-expanded="false"><div class="navicon"></div></button>
-        <ul id="site-nav-hidden-links" class="hidden-links hidden"></ul>
+        <button type="button" aria-label="More pages" aria-controls="site-nav-hidden-links" aria-expanded="false"><span class="navicon" aria-hidden="true"></span></button>
+        <ul id="site-nav-hidden-links" class="hidden-links"></ul>
       </nav>
-      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false">
         <i class="fas fa-fw fa-moon" aria-hidden="true"></i>
       </button>
     </div>
   </div>
-</div>
+</header>

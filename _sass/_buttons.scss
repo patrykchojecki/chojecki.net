@@ -23,8 +23,10 @@
   border-radius: $border-radius;
   cursor: pointer;
 
-  &:hover {
-    background-color: color.mix(white, #000, 20%);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: $text-color;
+    }
   }
 
   .icon {
@@ -53,9 +55,17 @@
     border: 1px solid $inverse-button-border-color !important; /* override*/
     background-color: $inverse-button-background;
 
-    &:hover {
-      color: #fff !important;
-      border-color: $gray;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background-color: $inverse-button-background;
+        border-color: $link-color !important;
+      }
+    }
+
+    &[aria-expanded="true"] {
+      background-color: $lighter-gray;
+      color: $link-color !important;
+      border-color: currentColor !important;
     }
   }
 
@@ -64,46 +74,6 @@
   &--light-outline {
     border: 1px solid #fff !important; /* override*/
     background-color: transparent;
-  }
-
-  /* information */
-
-  &--info {
-    background-color: $info-color;
-
-    &:hover {
-      background-color: color.mix(#000, $info-color, 20%);
-    }
-  }
-
-  /* warning */
-
-  &--warning {
-    background-color: $warning-color;
-
-    &:hover {
-      background-color: color.mix(#000, $warning-color, 20%);
-    }
-  }
-
-  /* success */
-
-  &--success {
-    background-color: $success-color;
-
-    &:hover {
-      background-color: color.mix(#000, $success-color, 20%);
-    }
-  }
-
-  /* danger */
-
-  &--danger {
-    background-color: $danger-color;
-
-    &:hover {
-      background-color: color.mix(#000, $danger-color, 20%);
-    }
   }
 
   /* disabled */
@@ -115,21 +85,26 @@
     opacity: 0.65;
   }
 
-  /* social buttons */
+  $variants: (
+    info: $info-color,
+    warning: $warning-color,
+    success: $success-color,
+    danger: $danger-color,
+    facebook: $facebook-color,
+    twitter: $twitter-color,
+    linkedin: $linkedin-color,
+    bluesky: $bluesky-color,
+    mastodon: $mastodon-color,
+  );
 
-  $social:
-  (facebook, $facebook-color),
-  (twitter, $twitter-color),
-  (linkedin, $linkedin-color),
-  (bluesky, $bluesky-color),
-  (mastodon, $mastodon-color);
-
-  @each $socialnetwork, $color in $social {
-    &--#{$socialnetwork} {
+  @each $name, $color in $variants {
+    &--#{$name} {
       background-color: $color;
 
-      &:hover {
-        background-color: color.mix(#000, $color, 20%);
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          background-color: color.mix($text-color, $color, 20%);
+        }
       }
     }
   }

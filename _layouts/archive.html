@@ -19,6 +19,11 @@ layout: default
     {% unless page.header.overlay_color or page.header.overlay_image %}
       <h1 class="page__title">{{ page.title }}</h1>
     {% endunless %}
-    {{ content }}
+    {% assign archive_text = content | strip_html | strip %}
+    {% if archive_text == empty %}
+      <p>There are no entries here yet. <a href="{{ '/projects/' | relative_url }}">Browse my projects</a> or <a href="{{ '/now/' | relative_url }}">see what I’m up to</a>.</p>
+    {% else %}
+      {{ content }}
+    {% endif %}
   </div>
 </div>

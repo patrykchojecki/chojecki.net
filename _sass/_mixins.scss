@@ -4,14 +4,6 @@
 
 @use "sass:math";
 
-%tab-focus {
-  /* Default*/
-  outline: thin dotted $focus-ring-color;
-  /* Webkit*/
-  outline: 5px auto $focus-ring-color;
-  outline-offset: -2px;
-}
-
 /*
    em function
    ========================================================================== */

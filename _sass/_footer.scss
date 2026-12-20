@@ -1,103 +1,61 @@
-/* ==========================================================================
-   FOOTER
-   ========================================================================== */
-
 .page__footer {
-  @include clearfix;
-  flex-shrink: 0;
-  float: left;
-  margin-left: 0;
-  margin-right: 0;
-  width: 100%;
-  clear: both;
   margin-top: auto;
   color: $footer-text-color;
-  -webkit-animation: intro 0.3s both;
-          animation: intro 0.3s both;
-  -webkit-animation-delay: 0.45s;
-          animation-delay: 0.45s;
-  background-color: $footer-background-color;
+  background: $footer-background-color;
   border-top: 1px solid $footer-border-color;
 
-  footer {
-    @include clearfix;
-    margin-left: auto;
-    margin-right: auto;
-    margin-top: 2em;
-    max-width: 100%;
-    padding: 0 1em 2em;
-
-    @include breakpoint($x-large) {
-      max-width: $x-large;
-    }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    column-gap: 1.25rem;
   }
 
   a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    min-width: 44px;
     color: inherit;
+    font-weight: 500;
     text-decoration: none;
 
     &:hover {
+      color: $link-color-hover;
       text-decoration: underline;
     }
   }
 
-  @include breakpoint(max-width $small) {
-    a {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-    }
-  }
-
-  .fas,
-  .fab,
-  .far,
-  .fal {
-    color: $footer-text-color;
+  small {
+    font-size: inherit;
   }
 }
 
-.page__footer-copyright {
-  font-family: $global-font-family;
-  font-size: $type-size-7;
+.page__footer-inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 0.75rem;
+  max-width: $site-width;
+  margin-inline: auto;
+  padding: 1rem;
+  font-size: $type-size-6;
+
+  @include breakpoint($medium) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    padding-block: 1.25rem;
+
+    small {
+      order: -1;
+      margin-right: auto;
+    }
+  }
 }
 
-.page__footer-follow {
-  ul {
-    margin: 0;
-    padding: 0;
-    list-style-type: none;
-  }
-
-  li {
-    display: inline-block;
-    padding-top: 5px;
-    padding-bottom: 5px;
-    font-family: $sans-serif-narrow;
-    font-size: $type-size-6;
-    text-transform: uppercase;
-  }
-
-  li + li:before {
-    content: "";
-    padding-right: 5px;
-  }
-
-  a {
-    padding-right: 10px;
-    font-weight: bold;
-  }
-
-  @include breakpoint(max-width $small) {
-    li {
-      padding-top: 0;
-      padding-bottom: 0;
-    }
-  }
-
-  .social-icons {
-    a {
-      white-space: nowrap;
-    }
-  }
+.js .site-progress[hidden] ~ .page__footer .page__footer-top {
+  // Keep the footer height independent of the measured scroll range.
+  visibility: hidden;
 }

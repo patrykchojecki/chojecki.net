@@ -191,6 +191,10 @@
   font-size: $type-size-6;
 
   a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 44px;
     font-weight: 500;
   }
 }
@@ -222,7 +226,7 @@
 
 html[data-theme="dark"] {
   .xbox-activity {
-    color: #ededed;
+    color: $dark-text-color;
   }
 
   .xbox-activity__media {
@@ -235,14 +239,14 @@ html[data-theme="dark"] {
   .xbox-activity__game-name,
   .xbox-activity__stats,
   .xbox-activity__footer {
-    color: #999;
+    color: $dark-text-secondary-color;
   }
 
   .xbox-activity__profile,
   .xbox-activity__row,
   .xbox-activity__activity,
   .xbox-activity__game-name {
-    border-color: #303030;
+    border-color: $dark-border-color;
   }
 
   .xbox-activity__score,

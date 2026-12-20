@@ -15,10 +15,6 @@
   padding-left: 2em;
   padding-right: 2em;
   font-family: $sans-serif;
-  -webkit-animation: intro 0.3s both;
-          animation: intro 0.3s both;
-  -webkit-animation-delay: 0.30s;
-          animation-delay: 0.30s;
 
   @include breakpoint($large) {
     padding-left: 1em;
@@ -175,16 +171,15 @@
 
 .greedy-nav {
   position: relative;
-  min-width: 0;
-  background: $background-color;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 
   a {
-    display: block;
+    display: flex;
+    align-items: center;
     min-height: 44px;
-    margin: 0 0.85rem;
-    padding: 0.5rem 0;
     color: $masthead-link-color;
-    line-height: 1.5;
     text-decoration: none;
 
     &:hover {
@@ -192,153 +187,96 @@
     }
   }
 
-  button {
-    position: absolute;
-    top: 0;
-    height: 100%;
-    min-width: 44px;
-    min-height: 44px;
-    right: 0;
-    padding: 0 0.5rem;
-    border: 0;
-    background-color: $primary-color;
-    color: #fff;
-    cursor: pointer;
-
-    &:focus {
-      outline: 2px solid $focus-ring-color;
-      outline-offset: 2px;
-    }
-  }
-
   .visible-links {
-    display: table;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: max-content;
+    min-width: 0;
 
     li {
-      display: table-cell;
-      vertical-align: middle;
+      flex: none;
+    }
 
-      &:first-child {
-        font-weight: bold;
-
-        a {
-          margin-left: 0;
-        }
-      }
-
-      &:last-child {
-        a {
-          margin-right: 0;
-        }
-      }
+    .masthead__menu-item--lg {
+      margin-right: 0.5rem;
     }
 
     a {
       position: relative;
+      justify-content: center;
+      min-width: 44px;
+      padding-inline: 0.5rem;
+      white-space: nowrap;
 
-      &:before {
+      &::before {
         content: "";
         position: absolute;
-        left: 0;
-        bottom: 0;
-        height: 4px;
-        background: color.mix(#fff, $primary-color, 50%);
-        width: 100%;
-        -webkit-transition: $global-transition;
-        transition: $global-transition;
-        -webkit-transform: scaleX(0);
-            -ms-transform: scaleX(0);
-                transform: scaleX(0); /* hide*/
-      }
-
-      &:hover:before {
-        -webkit-transform: scaleX(1);
-            -ms-transform: scaleX(1);
-                transform: scaleX(1); /* reveal*/
-      }
-    }
-
-    a[aria-current] {
-      color: $text-color;
-
-      &:before {
+        inset: auto 0.5rem 0;
         height: 2px;
         background: $link-color;
-        -webkit-transform: scaleX(1);
-            -ms-transform: scaleX(1);
-                transform: scaleX(1);
+        transform: scaleX(0);
+        transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover::before {
+          transform: scaleX(1);
+        }
+      }
+
+      &[aria-current] {
+        color: $text-color;
+
+        &::before { transform: scaleX(1); }
       }
     }
-  }
 
-  @include breakpoint(max-width $small) {
-    a {
-      margin-right: 0.65rem;
-      margin-left: 0.65rem;
+    .masthead__menu-item--lg a {
+      padding: 0;
+
+      &::before { inset-inline: 0; }
     }
 
-    .masthead__menu-item--lg {
-      padding-right: 1rem;
+    @include breakpoint($small) {
+      gap: 0.6rem;
+
+      .masthead__menu-item--lg {
+        margin-right: 2rem;
+      }
     }
   }
 
   .hidden-links {
     position: absolute;
-    top: 100%;
+    top: calc(100% + 0.5rem);
     right: 0;
-    margin-top: 15px;
-    padding: 5px;
-    border: 1px solid $border-color;
-    border-radius: $border-radius;
-    background: #fff;
-    box-shadow: 0 0 10px rgba(#000, 0.25);
+    min-width: min(10rem, 100vw - 2.5rem - 44px);
+    max-width: calc(100vw - 2.5rem - 44px);
+    padding: 0.35rem;
+    border: 1px solid $light-gray;
+    border-radius: 8px;
+    background: $background-color;
+    box-shadow: $menu-shadow;
 
     a {
-      margin: 0;
-      min-height: 44px;
-      padding: 10px 20px;
-      font-size: $type-size-5;
+      padding: 0.5rem 0.8rem;
+      border-radius: $border-radius;
 
-      &:hover {
-        color: $masthead-link-color-hover;
-        background: color.mix(#fff, $primary-color, 75%);
+      &:hover,
+      &[aria-current] {
+        color: $link-color;
+        background: $lighter-gray;
+      }
+
+      &[aria-current] {
+        font-weight: 600;
       }
     }
+  }
 
-    &:before {
-      content: "";
-      position: absolute;
-      top: -11px;
-      right: 10px;
-      width: 0;
-      border-style: solid;
-      border-width: 0 10px 10px;
-      border-color: $border-color transparent;
-      display: block;
-      z-index: 0;
-    }
-
-    &:after {
-      content: "";
-      position: absolute;
-      top: -10px;
-      right: 10px;
-      width: 0;
-      border-style: solid;
-      border-width: 0 10px 10px;
-      border-color: #fff transparent;
-      display: block;
-      z-index: 1;
-    }
-
-    li {
-      display: block;
-      border-bottom: 1px solid $border-color;
-
-      &:last-child {
-        border-bottom: none;
-      }
-    }
+  button[aria-expanded="false"] + .hidden-links {
+    display: none;
   }
 }
 

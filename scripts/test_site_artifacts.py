@@ -47,6 +47,15 @@ class ArtifactTests(unittest.TestCase):
                 self.assertIn(name, str(result.exception))
                 self.assertNotIn("synthetic secret fixture", str(result.exception))
 
+    def test_internal_design_and_browser_reports_stay_private(self):
+        for name in ("DESIGN.md", "tmp/browser-results/error-context.md"):
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("Internal project notes")
+            with self.subTest(name=name), self.assertRaisesRegex(SystemExit, "Internal source"):
+                checker.check_site(self.root)
+            path.unlink()
+
 
 if __name__ == "__main__":
     unittest.main()

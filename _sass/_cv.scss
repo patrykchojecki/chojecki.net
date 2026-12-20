@@ -2,15 +2,6 @@
    CV
    ========================================================================== */
 
-.cv-meta {
-  max-width: 64ch;
-  margin: 0.35rem 0 0;
-  color: $primary-color;
-  font-size: $type-size-6;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.5;
-}
-
 .cv-divider {
   height: 0;
   margin: 2.25rem 0 0;
@@ -142,10 +133,6 @@
 }
 
 html[data-theme="dark"] {
-  .cv-meta {
-    color: $dark-text-secondary-color;
-  }
-
   .cv-divider {
     border-top-color: $dark-border-color;
   }

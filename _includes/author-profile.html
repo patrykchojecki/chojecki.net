@@ -1,6 +1,4 @@
-{% if page.author and site.data.authors[page.author] %}
-  {% assign author = site.data.authors[page.author] %}{% else %}{% assign author = site.author %}
-{% endif %}
+{% assign author = site.data.authors[page.author] | default: site.author %}
 
 <div class="author-profile" itemscope itemtype="https://schema.org/Person">
 
@@ -9,7 +7,7 @@
       <img src="{{ author.avatar }}" alt="{{ author.name }}">
     {% else %}
       {% capture avatar_image %}
-        <img src="{{ author.avatar | prepend: '/images/' | relative_url }}" class="author__avatar" alt="{{ author.name | escape }}" width="600" height="570" decoding="async">
+        <img src="{{ author.avatar | prepend: '/images/' | relative_url }}" alt="{{ author.name | escape }}" width="600" height="570" decoding="async">
       {% endcapture %}
       {% if author.avatar_avif %}
         <picture>

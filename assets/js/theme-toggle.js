@@ -1,156 +1,67 @@
 (function () {
   'use strict';
 
-  var STORAGE_KEY = 'theme';
-  var DARK        = 'dark';
-  var LIGHT       = 'light';
-  var mql         = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-  var activeTransition = null;
+  const root = document.documentElement;
+  const button = document.getElementById('theme-toggle');
+  const icon = button.querySelector('i');
+  const chromeColor = document.querySelector('meta[name="theme-color"]');
+  const system = window.matchMedia('(prefers-color-scheme: dark)');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let selected = root.dataset.theme;
+  let transition = null;
+  let localOverride = null;
 
-  function currentTheme() {
-    return document.documentElement.getAttribute('data-theme') || LIGHT;
+  function applyTheme() {
+    const dark = selected === 'dark';
+    root.dataset.theme = selected;
+    icon.classList.toggle('fa-sun', dark);
+    icon.classList.toggle('fa-moon', !dark);
+    button.setAttribute('aria-pressed', String(dark));
+    chromeColor.content = dark ? '#141414' : '#de7536';
   }
 
-  function storedTheme() {
-    try {
-      var theme = localStorage.getItem(STORAGE_KEY);
-      return theme === DARK || theme === LIGHT ? theme : null;
-    } catch (e) {
-      return null;
-    }
+  function syncTheme() {
+    let stored = localOverride;
+    try { stored = localStorage.getItem('theme'); } catch (e) {}
+    selected = stored === 'dark' || stored === 'light'
+      ? stored : (system.matches ? 'dark' : 'light');
+    applyTheme();
   }
 
-  function setTheme(theme, persist) {
-    document.documentElement.setAttribute('data-theme', theme);
-    if (persist) {
-      try { localStorage.setItem(STORAGE_KEY, theme); } catch (e) {}
-    }
-    updateButton(theme);
-    updateThemeColor(theme);
-  }
+  button.addEventListener('click', function (event) {
+    selected = selected === 'dark' ? 'light' : 'dark';
+    localOverride = selected;
+    try { localStorage.setItem('theme', selected); } catch (e) {}
 
-  function updateButton(theme) {
-    var btn  = document.getElementById('theme-toggle');
-    if (!btn) return;
-
-    var icon = btn.querySelector('i');
-    if (icon) {
-      icon.className = theme === DARK
-        ? 'fas fa-fw fa-sun'
-        : 'fas fa-fw fa-moon';
-    }
-    btn.setAttribute('aria-label',
-      theme === DARK ? 'Switch to light mode' : 'Switch to dark mode');
-    btn.setAttribute('aria-pressed', theme === DARK ? 'true' : 'false');
-  }
-
-  // Update the browser chrome / PWA theme colour meta tag
-  function updateThemeColor(theme) {
-    var metas = document.querySelectorAll('meta[name="theme-color"]');
-    Array.prototype.forEach.call(metas, function (meta) {
-      meta.setAttribute('content', theme === DARK ? '#141414' : '#de7536');
-    });
-  }
-
-  // Enable smooth cross-fade only after first paint so the FOUC script's
-  // initial theme application is instant
-  function enableTransitions() {
-    document.documentElement.classList.add('theme-transitions');
-  }
-
-  function reducedMotion() {
-    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }
-
-  function toggleTheme(event, button) {
-    var nextTheme = currentTheme() === DARK ? LIGHT : DARK;
-
-    if (!document.startViewTransition || reducedMotion()) {
-      setTheme(nextTheme, true);
+    if (transition) transition.skipTransition();
+    if (!document.startViewTransition || reducedMotion.matches || event.detail === 0) {
+      applyTheme();
       return;
     }
 
-    if (activeTransition && activeTransition.skipTransition) {
-      activeTransition.skipTransition();
-    }
-
-    var rect = button.getBoundingClientRect();
-    var x = event.clientX || rect.left + rect.width / 2;
-    var y = event.clientY || rect.top + rect.height / 2;
-    var endRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
-
-    document.documentElement.classList.add('theme-transitioning');
-    document.documentElement.style.setProperty('--theme-reveal-x', x + 'px');
-    document.documentElement.style.setProperty('--theme-reveal-y', y + 'px');
-
-    var transition;
-
+    root.style.setProperty('--theme-origin', event.clientX + 'px ' + event.clientY + 'px');
     try {
-      transition = document.startViewTransition(function () {
-        setTheme(nextTheme, true);
+      const current = document.startViewTransition(applyTheme);
+      transition = current;
+      // Interrupting a reveal rejects ready even when the update succeeds.
+      current.ready.catch(() => {});
+      current.finished.finally(function () {
+        if (transition !== current) return;
+        transition = null;
+        root.style.removeProperty('--theme-origin');
       });
     } catch (error) {
-      document.documentElement.classList.remove('theme-transitioning');
-      setTheme(nextTheme, true);
-      return;
+      root.style.removeProperty('--theme-origin');
+      applyTheme();
     }
-    activeTransition = transition;
-
-    transition.ready.then(function () {
-      document.documentElement.animate({
-        clipPath: [
-          'circle(0px at ' + x + 'px ' + y + 'px)',
-          'circle(' + endRadius + 'px at ' + x + 'px ' + y + 'px)'
-        ]
-      }, {
-        duration: 460,
-        easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
-        fill: 'both',
-        pseudoElement: '::view-transition-new(root)'
-      });
-    }).catch(function () {});
-
-    transition.finished.then(function () {
-      if (activeTransition !== transition) return;
-      document.documentElement.classList.remove('theme-transitioning');
-      activeTransition = null;
-    }).catch(function () {
-      if (activeTransition !== transition) return;
-      document.documentElement.classList.remove('theme-transitioning');
-      activeTransition = null;
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', function () {
-    // Sync button state with whatever theme was applied by the FOUC script
-    updateButton(currentTheme());
-
-    var btn = document.getElementById('theme-toggle');
-    if (btn) {
-      btn.addEventListener('click', function (event) {
-        toggleTheme(event, btn);
-      });
-    }
-
-    // Small delay so the transition class is added after first paint
-    setTimeout(enableTransitions, 100);
   });
 
-  // Follow system preference changes when the user has no stored override
-  function handleSystemThemeChange(e) {
-    if (!storedTheme()) {
-      setTheme(e.matches ? DARK : LIGHT, false);
-    }
-  }
-
-  if (mql) {
-    if (mql.addEventListener) {
-      mql.addEventListener('change', handleSystemThemeChange);
-    } else if (mql.addListener) {
-      mql.addListener(handleSystemThemeChange);
-    }
-  }
+  // Refresh restored pages and other open tabs without replaying the reveal.
+  window.addEventListener('pageshow', syncTheme);
+  window.addEventListener('storage', function (event) {
+    if (event.key === 'theme' || event.key === null) syncTheme();
+  });
+  if (system.addEventListener) system.addEventListener('change', syncTheme);
+  else system.addListener(syncTheme);
+  applyTheme();
 }());

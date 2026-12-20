@@ -23,6 +23,7 @@
     "npm": ">=10.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "terser": "^5.51.2"
   },
   "scripts": {
@@ -36,6 +37,7 @@
     "serve": "bundle exec jekyll serve --config _config.yml,_config.dev.yml --host 127.0.0.1 --port 4001",
     "serve:prod": "JEKYLL_ENV=production bundle exec jekyll serve --host 127.0.0.1 --port 4001",
     "test": "node --test scripts/*.test.mjs",
+    "test:browser": "playwright test --config scripts/browser/playwright.config.mjs",
     "watch:js": "node scripts/watch-js.mjs"
   }
 }

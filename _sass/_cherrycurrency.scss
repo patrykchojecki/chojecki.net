@@ -14,7 +14,8 @@
   padding-inline: clamp(0.75rem, 2.75vw, 2rem);
   color: var(--cherry-ink);
   font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  animation: none;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
 
   a,
   a:visited {
@@ -120,6 +121,7 @@ html[data-theme="dark"] #main.cherrycurrency {
 
 .cherrycurrency__rate {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
@@ -133,7 +135,7 @@ html[data-theme="dark"] #main.cherrycurrency {
     display: flex;
     align-items: center;
     gap: 0.65rem;
-    min-width: 0;
+    flex: 1 1 6rem;
     margin: 0;
     font-size: 1rem;
     font-weight: 400;
@@ -148,7 +150,8 @@ html[data-theme="dark"] #main.cherrycurrency {
   }
 
   dd {
-    margin: 0;
+    margin: 0 0 0 auto;
+    white-space: nowrap;
     font-size: clamp(1.125rem, 2vw, 1.35rem);
     font-variant-numeric: tabular-nums;
     font-weight: 650;
@@ -187,6 +190,26 @@ html[data-theme="dark"] #main.cherrycurrency {
     flex: none;
     width: clamp(4.5rem, 12vw, 7rem);
     margin: 0;
+  }
+}
+
+// Keep names and amounts readable when text is enlarged on narrow phones.
+@container (max-width: 18rem) {
+  .cherrycurrency__hero,
+  .cherrycurrency__document-header {
+    padding: 1rem;
+  }
+
+  .cherrycurrency__hero h1 {
+    font-size: min(3rem, 17cqi);
+  }
+
+  .cherrycurrency__document-header .cherrycurrency__mascot {
+    display: none;
+  }
+
+  .cherrycurrency__rates {
+    padding-inline: 0.5rem;
   }
 }
 

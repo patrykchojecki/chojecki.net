@@ -1,4 +1,3 @@
-@use "sass:color";
 /* ==========================================================================
    SINGLE PAGE/POST
    ========================================================================== */
@@ -24,17 +23,10 @@
   @include container;
   @include clearfix;
   width: 100%;
-  max-width: 860px;
+  max-width: $site-width;
   margin-top: 1.35em;
-  margin-bottom: 0.75em;
-  padding-left: 1em;
-  padding-right: 1em;
-  animation: intro 0.3s both;
-  animation-delay: 0.35s;
-
-  @include breakpoint($x-large) {
-    max-width: 860px;
-  }
+  margin-bottom: 2rem;
+  padding-inline: 1rem;
 }
 
 @include breakpoint(max-width $small) {
@@ -174,13 +166,10 @@
   }
 
   a {
-    text-decoration: underline;
-    text-decoration-thickness: 0.06em;
-    text-underline-offset: 0.16em;
+    text-decoration-line: underline;
 
     &:hover {
       color: $link-color-hover;
-      text-decoration: underline;
       text-decoration-thickness: 0.1em;
 
       img {
@@ -233,8 +222,6 @@
   position: relative;
   margin-bottom: 2em;
   @include clearfix;
-  animation: intro 0.3s both;
-  animation-delay: 0.25s;
 
   &--overlay {
     position: relative;
@@ -244,8 +231,6 @@
     background-size: cover;
     background-repeat: no-repeat;
     background-position: center;
-    animation: intro 0.3s both;
-    animation-delay: 0.25s;
 
     a {
       color: #fff;
@@ -367,9 +352,17 @@
    Page meta
    ========================================================================== */
 
+.page__updated {
+  margin: 0.35rem 0 0;
+  color: $primary-color;
+  font-size: $type-size-6;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
 .page__meta {
   margin-top: 2em;
-  color: color.mix(#fff, $gray, 25%);
+  color: $primary-color;
   font-family: $sans-serif;
   font-size: $type-size-6;
 
