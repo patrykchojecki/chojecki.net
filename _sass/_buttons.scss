@@ -1,4 +1,6 @@
+@use "variables" as *;
 @use "sass:color";
+
 /* ==========================================================================
    BUTTONS
    ========================================================================== */
@@ -29,27 +31,6 @@
     }
   }
 
-  .icon {
-    margin-right: 0.5em;
-  }
-
-  .icon + .hidden {
-    margin-left: -0.5em; /* override for hidden text*/
-  }
-
-  /* fills width of parent container */
-
-  &--block {
-    display: block;
-    width: 100%;
-
-    + .btn--block {
-      margin-top: 0.25em;
-    }
-  }
-
-  /* for dark backgrounds */
-
   &--inverse {
     color: $inverse-button-text-color !important;
     border: 1px solid $inverse-button-border-color !important; /* override*/
@@ -69,29 +50,8 @@
     }
   }
 
-  /* light outline */
-
-  &--light-outline {
-    border: 1px solid #fff !important; /* override*/
-    background-color: transparent;
-  }
-
-  /* disabled */
-
-  &--disabled {
-    pointer-events: none;
-    cursor: not-allowed;
-    box-shadow: none;
-    opacity: 0.65;
-  }
-
   $variants: (
     info: $info-color,
-    warning: $warning-color,
-    success: $success-color,
-    danger: $danger-color,
-    facebook: $facebook-color,
-    twitter: $twitter-color,
     linkedin: $linkedin-color,
     bluesky: $bluesky-color,
     mastodon: $mastodon-color,
@@ -107,23 +67,5 @@
         }
       }
     }
-  }
-
-  /* extra large button */
-
-  &--x-large {
-    font-size: $type-size-4;
-  }
-
-  /* large button */
-
-  &--large {
-    font-size: $type-size-5;
-  }
-
-  /* small button */
-
-  &--small {
-    font-size: $type-size-7;
   }
 }

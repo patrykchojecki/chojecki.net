@@ -1,8 +1,0 @@
-{% assign asset_version = site.github.build_revision | default: site.asset_version %}
-{% unless asset_version %}{% assign asset_version = site.time | date: '%s' %}{% endunless %}
-<script src="{{ base_path }}/assets/js/main.min.js?v={{ asset_version }}" defer></script>
-<script src="{{ base_path }}/assets/js/theme-toggle.js?v={{ asset_version }}" defer></script>
-<script src="{{ base_path }}/assets/js/site-delight.js?v={{ asset_version }}" defer></script>
-
-{% include analytics.html %}
-{% include /comments-providers/scripts.html %}

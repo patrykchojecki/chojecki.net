@@ -8,16 +8,6 @@ layout: default
   {% assign show_page_date = true %}
 {% endif %}
 
-{% if page.header.overlay_color or page.header.overlay_image or page.header.image %}
-  {% include page__hero.html %}
-{% endif %}
-
-{% if page.url != "/" and site.breadcrumbs %}
-  {% unless paginator %}
-    {% include breadcrumbs.html %}
-  {% endunless %}
-{% endif %}
-
 <div id="main" role="main" tabindex="-1">
   {% include sidebar.html %}
 
@@ -28,25 +18,24 @@ layout: default
     {% if page.modified %}<meta itemprop="dateModified" content="{{ page.modified | date: "%B %d, %Y" }}">{% endif %}
 
     <div class="page__inner-wrap">
-      {% unless page.header.overlay_color or page.header.overlay_image %}
-        <header>
-          {% if page.title %}
-            {% if page.url == "/" %}
-              <h1 class="page__title page__title--home" itemprop="headline" aria-label="{{ page.title | markdownify | strip_html | strip_newlines | escape_once }}">
-                <span class="page__title-home-greeting" aria-hidden="true">Hi, I’m</span>
-                <span class="page__title-home-name" aria-hidden="true">Patryk <span class="page__title-home-wave">👋</span></span>
-              </h1>
-            {% else %}
-              <h1 class="page__title" itemprop="headline">{{ page.title | markdownify | remove: "<p>" | remove: "</p>" }}</h1>
-            {% endif %}
+      <header>
+        {% if page.title %}
+          {% if page.url == "/" %}
+            <h1 class="page__title page__title--home" itemprop="headline" aria-label="{{ page.title | markdownify | strip_html | strip_newlines | escape_once }}">
+              <span class="page__title-home-greeting" aria-hidden="true">Hi, I’m</span>
+              <span class="page__title-home-name" aria-hidden="true">Patryk <span class="page__title-home-wave">👋</span></span>
+            </h1>
+          {% else %}
+            <h1 class="page__title" itemprop="headline">{{ page.title | markdownify | remove: "<p>" | remove: "</p>" }}</h1>
           {% endif %}
-          {% if page.read_time %}
-            <p class="page__meta"><i class="fa fa-clock-o" aria-hidden="true"></i> {% include read-time.html %}</p>
-          {% endif %}
+        {% endif %}
+        {% if page.read_time %}
+          <p class="page__meta"><i class="fa fa-clock-o" aria-hidden="true"></i> {% include read-time.html %}</p>
+        {% endif %}
         {% if page.modified %}
           {% include last-updated.html %}
         {% endif %}
-        
+
         {% if page.collection == 'teaching' %}
           <p> {{ page.type }}, <i>{{ page.venue }}</i>, {{ page.date | default: "1900-01-01" | date: "%Y" }} </p>
         {% elsif page.venue and page.date %}
@@ -54,16 +43,13 @@ layout: default
         {% elsif show_page_date and page.date %}
           <p class="page__date"><strong><i class="fa fa-fw fa-calendar" aria-hidden="true"></i> {{ site.data.ui-text[site.locale].date_label | default: "Published:" }}</strong> <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | default: "1900-01-01" | date: "%B %d, %Y" }}</time></p>
         {% endif %}
-        
-             
+
         {% if page.citation and page.paperurl %}
           <p>Recommended citation: {{ page.citation }} <a href="{{ page.paperurl }}"><u>{{ page.paperurl }}</u></a></p>
         {% elsif page.citation %}
           <p>Recommended citation: {{ page.citation }} </p>
         {% endif %}
-    
-        </header>
-      {% endunless %}
+      </header>
 
       <section class="page__content{% if page.url == "/" %} page__content--home{% endif %}" itemprop="text">
         {{ content }}
@@ -83,10 +69,6 @@ layout: default
 
       {% include post_pagination.html %}
     </div>
-
-    {% if site.comments.provider and page.comments %}
-      {% include comments.html %}
-    {% endif %}
   </article>
 
   {% comment %}<!-- only show related on a post page when not disabled -->{% endcomment %}

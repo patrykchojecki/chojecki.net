@@ -1,3 +1,5 @@
+@use "variables" as *;
+
 .page__footer {
   margin-top: auto;
   color: $footer-text-color;
@@ -42,7 +44,7 @@
   padding: 1rem;
   font-size: $type-size-6;
 
-  @include breakpoint($medium) {
+  @media (min-width: $medium) {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem 2rem;

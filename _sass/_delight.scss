@@ -1,3 +1,5 @@
+@use "variables" as *;
+
 /* Reading position tracks the scroll offset directly, even with reduced motion. */
 .site-progress {
   position: fixed;

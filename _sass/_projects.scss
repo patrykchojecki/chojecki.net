@@ -1,4 +1,6 @@
+@use "variables" as *;
 @use "sass:color";
+
 /* ==========================================================================
    PROJECTS
    ========================================================================== */
@@ -170,7 +172,7 @@ html[data-theme="dark"] {
   }
 }
 
-@include breakpoint(max-width $small) {
+@media (max-width: $small) {
   .projects-page {
     width: 100%;
     max-width: 100%;

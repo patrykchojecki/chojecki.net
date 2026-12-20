@@ -1,4 +1,3 @@
-@use "sass:color";
 /* ==========================================================================
    Variables
    ========================================================================== */
@@ -7,68 +6,38 @@
    Typography
    ========================================================================== */
 
-$doc-font-size              : 12;
-
-/* paragraph indention */
-$paragraph-indent           : false; // true, false (default)
-$indent-var                 : 1.3em;
-
 /* system typefaces */
-$serif                      : -apple-system, ".SFNSText-Regular", "San Francisco", "Roboto", "Segoe UI", "Helvetica Neue", "Lucida Grande", Arial, sans-serif;
 $sans-serif                 : -apple-system, ".SFNSText-Regular", "San Francisco", "Roboto", "Segoe UI", "Helvetica Neue", "Lucida Grande", Arial, sans-serif;
 $monospace                  : Monaco, Consolas, "Lucida Console", monospace;
 
-/* sans serif typefaces */
-$sans-serif-narrow          : $sans-serif;
-$helvetica                  : Helvetica, "Helvetica Neue", Arial, sans-serif;
-
-/* serif typefaces */
-$georgia                    : Georgia, serif;
-$times                      : Times, serif;
-$bodoni                     : "Bodoni MT", serif;
-$calisto                    : "Calisto MT", serif;
-$garamond                   : Garamond, serif;
-
 $global-font-family         : $sans-serif;
 $header-font-family         : $sans-serif;
-$caption-font-family        : $serif;
+$caption-font-family        : $sans-serif;
 
 /* type scale */
-$type-size-1                : 2.5em;
 $type-size-2                : 2em;
 $type-size-3                : 1.5em;
 $type-size-4                : 1.25em;
 $type-size-5                : 1em;
 $type-size-6                : 0.875em;
-$type-size-7                : 0.75em;
-$type-size-8                : 0.625em;
-
 
 /*
    Colors
    ========================================================================== */
 
 $gray                       : #8a8f98;
-$dark-gray                  : color.mix(#000, $gray, 40%);
-$darker-gray                : color.mix(#000, $gray, 60%);
 $light-gray                 : #f5f6fa;
 $lighter-gray               : #f9fafb;
 
-$hermes                     : #f37021;
 $hermes-desaturated         : #de7536;
 $hermes-saturated           : #ff6a07;
 
-$body-color                 : #fff;
 $background-color           : #fff;
 $code-background-color      : #fafafa;
-$code-background-color-dark : $light-gray;
 $text-color                 : #222;
 $border-color               : $lighter-gray;
 
 $primary-color              : #5f6870;
-$success-color              : #62c462;
-$warning-color              : #f89406;
-$danger-color               : #ee5f5b;
 $info-color                 : #a84d1f;
 $focus-ring-color           : $info-color;
 
@@ -87,35 +56,17 @@ $dark-footer-color          : #0f0f0f;
 $dark-surface-color         : #1e1e1e;
 $dark-surface-raised-color  : #252525;
 $dark-control-color         : #2a2a2a;
-$dark-active-color          : #3a3a3a;
-$dark-code-inline-color     : #202020;
 $dark-border-color          : #2e2e2e;
 $dark-text-color            : #e0ddd8;
 $dark-text-strong-color     : #fff;
 $dark-text-secondary-color  : #b8b4b0;
 $dark-text-tertiary-color   : #9a9692;
-$dark-text-subtle-color     : #908a84;
 $dark-muted-color           : #888;
 $dark-disabled-color        : #555;
 $dark-link-color            : #e8935a;
-$dark-link-hover-color      : #d88956;
 $dark-selection-color       : #8f4317;
-$dark-danger-color          : #d86c6c;
-$dark-warning-color         : #d6aa58;
-$dark-success-color         : #73b276;
-$dark-info-color            : #58a6d6;
-
-/* dark syntax-highlight palette */
-$dark-syntax-text-color     : #f8f8f2;
-$dark-syntax-muted-color    : #75715e;
-$dark-syntax-red-color      : #f92672;
-$dark-syntax-green-color    : #a6e22e;
-$dark-syntax-yellow-color   : #e6db74;
-$dark-syntax-blue-color     : #66d9ef;
-$dark-syntax-purple-color   : #ae81ff;
 
 /* brands */
-$behance-color              : #1769FF;
 $dribbble-color             : #ea4c89;
 $facebook-color             : #3b5998;
 $flickr-color               : #ff0084;
@@ -125,71 +76,29 @@ $instagram-color            : #517fa4;
 $lastfm-color               : #d51007;
 $linkedin-color             : #007bb6;
 $pinterest-color            : #cb2027;
-$rss-color                  : #fa9b39;
 $soundcloud-color           : #ff3300;
 $stackoverflow-color        : #fe7a15;
 $tumblr-color               : #32506d;
 $twitter-color              : #55acee;
-$vimeo-color                : #1ab7ea;
-$vine-color                 : #00bf8f;
 $youtube-color              : #bb0000;
 $xing-color                 : #006567;
 $mastodon-color             : #6364ff;
 $bluesky-color              : #1da1f2;
 
-
 /* links */
 $link-color                 : $info-color;
 $link-color-hover           : #8f4317;
-$link-color-visited         : $link-color;
 $masthead-link-color        : $primary-color;
 $masthead-link-color-hover  : $info-color;
-
 
 /*
    Breakpoints
    ========================================================================== */
 
-@include breakpoint-set("to ems", true);
-/*
-$small                      : 400px;
-$medium                     : 500px;
-$medium-wide                : 550px;
-$large                      : 1200px;
-$x-large                    : 1800px;
-*/
-
-$small                      : 600px !default;
-$medium                     : 768px !default;
-$medium-wide                : 900px !default;
-$large                      : 925px !default;
-$x-large                    : 1280px !default;
-
-/*
-   Grid
-   ========================================================================== */
-
-$right-sidebar-width-narrow : 0px;
-$right-sidebar-width        : 0px;
-$right-sidebar-width-wide   : 0px;
-
-$susy: (
-  columns: 12,
-  column-width: 120px,
-  gutters: 1*0.25,
-  math: fluid,
-  output: float,
-  gutter-position: after,
-  container: $large,
-  global-box-sizing: border-box,
-  // debug: (
-  //   image: show,
-  //   color: blue,
-  //   output: overlay,
-  //   toggle: top right,
-  // ),
-);
-
+// Em-based media queries use the browser's default text size.
+$small                      : 37.5em;    // 600px
+$medium                     : 48em;      // 768px
+$large                      : 57.8125em; // 925px
 
 /*
    Other

@@ -10,36 +10,23 @@
  *
 */
 
-@import "vendor/breakpoint/breakpoint"; // media query mixins
-@import "variables";
-@import "mixins";
-@import "vendor/susy/susy";
-
-@import "reset";
-@import "base";
-
-@import "utilities";
-@import "animations";
-@import "tables";
-@import "buttons";
-@import "notices";
-@import "masthead";
-@import "navigation";
-@import "footer";
-@import "syntax";
-
-@import "forms";
-
-@import "page";
-@import "archive";
-@import "cv";
-@import "projects";
-@import "now";
-@import "sidebar";
-@import "delight";
-
-@import "icons";
-@import "print";
-@import "dark-mode";
-@import "hardening";
-@import "cherrycurrency";
+@use "reset";
+@use "base";
+@use "utilities";
+@use "animations";
+@use "buttons";
+@use "masthead";
+@use "navigation";
+@use "footer";
+@use "page";
+@use "archive";
+@use "cv";
+@use "projects";
+@use "now";
+@use "sidebar";
+@use "delight";
+@use "icons";
+@use "print";
+@use "dark-mode";
+@use "hardening";
+@use "cherrycurrency";

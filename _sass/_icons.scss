@@ -100,17 +100,3 @@ $site-brand-icons: (
   text-align: center;
   width: 1.25em;
 }
-
-.fa-3x {
-  font-size: 3em;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .fa-spin {
-    animation: fa-spin 2s linear infinite;
-  }
-}
-
-@keyframes fa-spin {
-  to { transform: rotate(360deg); }
-}

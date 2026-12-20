@@ -1,6 +1,8 @@
 (function () {
   'use strict';
 
+  const root = document.documentElement;
+
   // Both disclosures use aria-expanded as their only source of open state.
   // Wait for the next focus target. Safari can blur a button on pointer down
   // before the link inside its menu receives the click.
@@ -74,9 +76,117 @@
     if (document.fonts) document.fonts.ready.then(fitLinks);
   }
 
+  function initTheme(button) {
+    const icon = button.querySelector('i');
+    const chromeColor = document.querySelector('meta[name="theme-color"]');
+    const system = window.matchMedia('(prefers-color-scheme: dark)');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let selected = root.dataset.theme;
+    let transition = null;
+    let localOverride = null;
+
+    function applyTheme() {
+      const dark = selected === 'dark';
+      root.dataset.theme = selected;
+      icon.classList.toggle('fa-sun', dark);
+      icon.classList.toggle('fa-moon', !dark);
+      button.setAttribute('aria-pressed', String(dark));
+      chromeColor.content = dark ? '#141414' : '#de7536';
+    }
+
+    function syncTheme() {
+      let stored;
+      try { stored = localOverride || localStorage.getItem('theme'); } catch (e) {}
+      selected = stored === 'dark' || stored === 'light'
+        ? stored : (system.matches ? 'dark' : 'light');
+      applyTheme();
+    }
+
+    button.addEventListener('click', function (event) {
+      selected = selected === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem('theme', selected);
+        localOverride = null;
+      } catch (e) {
+        // A full store can still return a stale preference on pageshow.
+        localOverride = selected;
+      }
+
+      if (transition) transition.skipTransition();
+      if (!document.startViewTransition || reducedMotion.matches || event.detail === 0) {
+        applyTheme();
+        return;
+      }
+
+      root.style.setProperty('--theme-origin', event.clientX + 'px ' + event.clientY + 'px');
+      try {
+        const current = document.startViewTransition(applyTheme);
+        transition = current;
+        // Interrupting a reveal rejects ready even when the update succeeds.
+        current.ready.catch(() => {});
+        current.finished.finally(function () {
+          if (transition !== current) return;
+          transition = null;
+          root.style.removeProperty('--theme-origin');
+        });
+      } catch (error) {
+        root.style.removeProperty('--theme-origin');
+        applyTheme();
+      }
+    });
+
+    // Refresh restored pages and other open tabs without replaying the reveal.
+    window.addEventListener('pageshow', syncTheme);
+    window.addEventListener('storage', function (event) {
+      if (event.key === 'theme' || event.key === null) {
+        localOverride = null;
+        syncTheme();
+      }
+    });
+    if (system.addEventListener) system.addEventListener('change', syncTheme);
+    else system.addListener(syncTheme);
+    applyTheme();
+  }
+
+  function initProgress(bar) {
+    const scroller = document.scrollingElement || root;
+    const nativeTimeline = window.CSS && CSS.supports('animation-timeline: scroll(root block)');
+    let range = 0;
+    let pending = false;
+
+    function paint() {
+      pending = false;
+      if (bar.hidden) return;
+      // Safari's rubber-band scrolling can take scrollY outside the document.
+      const progress = Math.max(0, Math.min(1, window.scrollY / range));
+      bar.style.transform = 'scaleX(' + progress + ')';
+    }
+
+    function measure() {
+      range = scroller.scrollHeight - scroller.clientHeight;
+      bar.hidden = range <= 160;
+      if (!nativeTimeline && !bar.hidden) paint();
+    }
+
+    if (nativeTimeline) {
+      bar.classList.add('site-progress--native');
+    } else {
+      window.addEventListener('scroll', function () {
+        if (pending || bar.hidden) return;
+        pending = true;
+        requestAnimationFrame(paint);
+      }, { passive: true });
+    }
+
+    measure();
+    window.addEventListener('pageshow', measure);
+    window.addEventListener('resize', measure);
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
+  }
+
   // This script is deferred. Leave the static, wrapping navigation in place
   // until the interactive bundle has loaded.
-  document.documentElement.classList.replace('no-js', 'js');
+  root.classList.replace('no-js', 'js');
   const nav = document.getElementById('site-nav');
   if (nav) initNav(nav);
 
@@ -87,5 +197,20 @@
     window.addEventListener('resize', () => {
       if (!follow.offsetWidth) close();
     });
+  }
+
+  const theme = document.getElementById('theme-toggle');
+  if (theme) initTheme(theme);
+
+  const bar = document.querySelector('.site-progress');
+  if (bar) initProgress(bar);
+
+  for (const image of document.querySelectorAll('img[data-resilient-image]')) {
+    function showFallback() {
+      image.hidden = true;
+    }
+
+    if (image.complete && !image.naturalWidth) showFallback();
+    else image.addEventListener('error', showFallback, { once: true });
   }
 }());

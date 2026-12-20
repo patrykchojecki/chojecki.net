@@ -19,7 +19,9 @@ npm run serve
 
 Open **[http://127.0.0.1:4001](http://127.0.0.1:4001)**. No secrets or environment variables are needed. Development uses expanded CSS, source maps, and preview Xbox activity when live data is absent.
 
-Restart Jekyll after editing `_config.yml` or `_config.dev.yml`. When editing `assets/js/_main.js`, run `npm run watch:js` in a second terminal and commit the resulting `assets/js/main.min.js` alongside its source. Other JavaScript files are served directly.
+Restart Jekyll after editing `_config.yml` or `_config.dev.yml`. When editing `assets/js/_main.js`, run `npm run watch:js` in a second terminal and commit the resulting `assets/js/main.min.js` alongside its source.
+
+Jekyll builds static HTML. A small inline script sets the initial theme before the stylesheet loads. One deferred JavaScript file handles navigation, theme changes, reading progress, and image fallbacks. Python and Node.js run the build tools, checks, and maintenance scripts outside the browser.
 
 ## Validate changes
 
@@ -66,7 +68,7 @@ Pull requests run [Check site](.github/workflows/check.yml), including Cloudflar
 
 Read [PRODUCT.md](PRODUCT.md) for content constraints and [DESIGN.md](DESIGN.md) for visual conventions. Existing blog posts and publication pages intentionally stay out of search discovery. The CV PDF is a historical snapshot; update `_pages/cv.md` for current career information.
 
-`_site/`, dependency directories, local caches, `.geo/` reports, and live `_data/xbox.json` are generated or local files. Keep them out of commits. The inherited [markdown generators](markdown_generator/readme.md) are optional legacy tools, excluded from the site and unnecessary for normal development.
+`_site/`, dependency directories, local caches, `.geo/` reports, and live `_data/xbox.json` are generated or local files. Keep them out of commits.
 
 ## Deployment and maintenance
 

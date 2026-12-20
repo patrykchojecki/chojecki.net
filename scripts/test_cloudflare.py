@@ -24,8 +24,7 @@ class CloudflareTests(unittest.TestCase):
         (self.root / "assets/webfonts").mkdir(parents=True)
         (self.root / "assets/webfonts/icons.woff2").write_bytes(b"font-one")
         (self.root / "assets/css/main.css").write_text('body{color:black}@font-face{src:url("../webfonts/icons.woff2")}')
-        for name in ("main.min.js", "theme-toggle.js", "site-delight.js"):
-            (self.root / "assets/js" / name).write_text('console.log("ok")')
+        (self.root / "assets/js/main.min.js").write_text('console.log("ok")')
         self.html = '<link rel="stylesheet" href="/assets/css/main.css?v=100"><script src="/assets/js/main.min.js?v=100" defer></script><a href="/cv/">CV</a>'
         (self.root / "index.html").write_text(self.html)
         (self.root / "redirects.json").write_text(json.dumps({
@@ -79,7 +78,7 @@ class CloudflareTests(unittest.TestCase):
 
     def test_script_changes_invalidate_the_cached_url_but_not_css(self):
         project_page = self.root / "projects.html"
-        script = "/assets/js/site-delight.js"
+        script = "/assets/js/main.min.js"
         project_page.write_text(f'<script src="{script}?v=100" defer></script>')
         first = optimize(self.root)
         self.assertIn(f'src="{first[script]}"', project_page.read_text())

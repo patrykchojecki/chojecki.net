@@ -16,33 +16,10 @@ url                      : https://chojecki.net # the base hostname & protocol f
 baseurl                  : "" # the subpath of the site, e.g. "/blog"
 repository               : "patrykchojecki/chojecki.net"
 teaser                   :  # filename of teaser fallback teaser image placed in /images/, .e.g. "500x300.png"
-breadcrumbs              : false # true, false (default)
 words_per_minute         : 160
 future                   : false
 read_more                : "disabled" # if enabled, adds "Read more" links to excerpts
 talkmap_link             : false #change to true to add link to talkmap on talks page
-comments:
-  provider               : # false (default), "disqus", "discourse", "staticman", "custom"
-  disqus:
-    shortname            :
-  discourse:
-    server               : # https://meta.discourse.org/t/embedding-discourse-comments-via-javascript/31963 , e.g.: meta.discourse.org
-staticman:
-  allowedFields          : ['name', 'email', 'url', 'message']
-  branch                 : "gh-pages" # "master", "gh-pages"
-  commitMessage          : "New comment."
-  filename               : comment-{@timestamp}
-  format                 : "yml"
-  moderation             : true
-  path                   : "_data/comments/{options.slug}"
-  requiredFields         : ['name', 'email', 'message']
-  transforms:
-    email                : "md5"
-  generatedFields:
-    date:
-      type               : "date"
-      options:
-        format           : "iso8601" # "iso8601" (default), "timestamp-seconds", "timestamp-milliseconds"
 atom_feed:
   path                   : # blank (default) uses feed.xml
 feed:
@@ -81,13 +58,6 @@ social:
     # Temporarily hidden social profiles; uncomment to restore.
     # - "https://bsky.app/profile/chojecki.net"
     # - "https://mastodon.world/@cherrysandwich"
-
-
-# Analytics
-analytics:
-  provider               :  false # false (default), "google", "google-universal", "google-analytics-4", "custom"
-  google:
-    tracking_id          :
 
 
 # Site Author
@@ -169,7 +139,6 @@ exclude:
   - config
   - gulpfile.js
   - log
-  - markdown_generator
   - node_modules
   - package.json
   - package-lock.json
@@ -243,7 +212,6 @@ defaults:
       layout: single
       author_profile: true
       read_time: true
-      comments: true
       share: true
       related: true
       sitemap: false
@@ -263,7 +231,6 @@ defaults:
       layout: single
       author_profile: true
       share: true
-      comments: true
   # _publications
   - scope:
       path: ""
@@ -272,7 +239,6 @@ defaults:
       layout: single
       author_profile: true
       share: true
-      comments: true
       sitemap: false
       robots: "noindex, follow"
   # _talks
@@ -301,11 +267,6 @@ sass:
   sass_dir: _sass
   style: compressed
   sourcemap: never
-  # Susy 2 and Breakpoint share global Sass state and cannot be safely converted
-  # to modules in isolation. All other active deprecations are migrated; keep
-  # the legacy import boundary explicit until those retired dependencies go.
-  silence_deprecations:
-    - import
 
 # Outputting
 permalink: /:categories/:title/

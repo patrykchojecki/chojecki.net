@@ -14,6 +14,9 @@ test('the public pages fit narrow phones, tablets and desktop screens', async ({
     '/cherrycurrency/privacy/', '/cherrycurrency/support/', '/terms/', '/sitemap/', '/404.html']) {
     await page.goto(path);
     await expect(page.getByRole('main')).toBeVisible();
+    const scripts = page.locator('script[src]');
+    await expect(scripts).toHaveCount(1);
+    await expect(scripts).toHaveJSProperty('defer', true);
     await expect(page.locator('h1')).toHaveCount(1);
     await expect.poll(() => page.locator('.masthead__wordmark').evaluate(svg => svg.getBBox().width)).toBeGreaterThan(0);
     for (const width of [320, 390, 768, 925, 1280]) {
@@ -170,6 +173,19 @@ test.describe('phone', () => {
     await page.goBack();
     await expect(theme).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#141414');
+  });
+
+  test('the selected theme survives a page restore when storage is full', async ({ page }) => {
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = () => { throw new DOMException('Storage full', 'QuotaExceededError'); };
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const theme = page.getByRole('button', { name: 'Dark mode' });
+    await theme.tap();
+    await expect(theme).toHaveAttribute('aria-pressed', 'true');
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 
   test('rapid theme changes work even with storage blocked', async ({ page }) => {

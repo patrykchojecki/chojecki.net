@@ -1,3 +1,5 @@
+@use "variables" as *;
+
 /* ==========================================================================
    SINGLE PAGE/POST
    ========================================================================== */
@@ -20,16 +22,14 @@
 }
 
 #main {
-  @include container;
-  @include clearfix;
   width: 100%;
   max-width: $site-width;
-  margin-top: 1.35em;
-  margin-bottom: 2rem;
+  margin: 1.35em auto 2rem;
   padding-inline: 1rem;
+  scroll-margin-top: 20px;
 }
 
-@include breakpoint(max-width $small) {
+@media (max-width: $small) {
   #main,
   .archive,
   .page,
@@ -46,21 +46,21 @@
   }
 }
 
-.page {
-  @include breakpoint($large) {
-    @include span(10 of 12 last);
-    @include prefix(0.5 of 12);
-    @include suffix(2 of 12);
+// Keep the original desktop proportions for the portrait, gap, reading
+// column and outer margin. Archives extend into the outer margin.
+@media (min-width: $large) {
+  #main:not(.cherrycurrency) {
+    display: grid;
+    grid-template-columns: [profile] minmax(0, 18fr) 7fr [content] minmax(0, 73fr) 20fr;
+    align-items: start;
   }
 
-  .page__inner-wrap {
-    @include full();
+  .sidebar { grid-column: profile; }
+  .page { grid-column: content; }
 
-    .page__content,
-    .page__meta,
-    .page__share {
-      @include full();
-    }
+  .archive,
+  .page__related {
+    grid-column: content / -1;
   }
 }
 
@@ -124,18 +124,14 @@
   100% { transform: rotate(0); }
 }
 
-@include breakpoint(max-width $small) {
+@media (max-width: $small) {
   .page__title--home {
     font-size: clamp(1.855rem, 7.7vw, 2.1rem);
   }
 }
 
-.page__lead {
-  font-family: $global-font-family;
-  font-size: $type-size-4;
-}
-
 .page__content {
+  display: flow-root;
   line-height: 1.58;
 
   h2 {
@@ -147,18 +143,9 @@
     font-size: 1em;
   }
 
-  /* paragraph indents */
   p {
     max-width: 64ch;
-    margin: 0 0 $indent-var;
-
-    /* sibling indentation*/
-    @if $paragraph-indent == true {
-      & + p {
-        text-indent: $indent-var;
-        margin-top: -($indent-var);
-      }
-    }
+    margin: 0 0 1.3em;
   }
 
   > :last-child {
@@ -218,55 +205,6 @@
   @include headline-accent-underline($left: 0.01em);
 }
 
-.page__hero {
-  position: relative;
-  margin-bottom: 2em;
-  @include clearfix;
-
-  &--overlay {
-    position: relative;
-    margin-bottom: 2em;
-    padding: 3em 0;
-    @include clearfix;
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: center;
-
-    a {
-      color: #fff;
-    }
-
-    .wrapper {
-      padding-left: 1em;
-      padding-right: 1em;
-
-      @include breakpoint($x-large) {
-        max-width: $x-large;
-      }
-    }
-
-    .page__title,
-    .page__meta,
-    .page__lead,
-    .btn {
-      color: #fff;
-      text-shadow: 1px 1px 4px rgba(#000, 0.5);
-    }
-
-    .page__lead {
-      max-width: $medium;
-    }
-
-    .page__title {
-      font-size: $type-size-2;
-
-      @include breakpoint($small) {
-        font-size: $type-size-1;
-      }
-    }
-  }
-}
-
 .page__title:not(.page__title--home) {
   position: relative;
   display: inline-block;
@@ -281,40 +219,9 @@
   @include headline-accent-underline;
 }
 
-@include breakpoint(max-width $small) {
+@media (max-width: $small) {
   .page__title:not(.page__title--home) {
     font-size: clamp(1.8rem, 7.5vw, 2.15rem);
-  }
-}
-
-.page__hero-image {
-  width: 100%;
-  height: auto;
-  -ms-interpolation-mode: bicubic;
-}
-
-.page__hero-caption {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  margin: 0 auto;
-  padding: 2px 5px;
-  color: #fff;
-  font-family: $caption-font-family;
-  font-size: $type-size-7;
-  background: #000;
-  text-align: right;
-  z-index: 5;
-  opacity: 0.5;
-  border-radius: $border-radius 0 $border-radius 0;
-
-  @include breakpoint($large) {
-    padding: 5px 10px;
-  }
-
-  a {
-    color: #fff;
-    text-decoration: none;
   }
 }
 
@@ -327,7 +234,7 @@
   padding-top: 1em;
   border-top: 1px solid $border-color;
 
-  @include breakpoint(max-width $small) {
+  @media (max-width: $small) {
     .btn span {
       border: 0;
       clip: rect(0 0 0 0);
@@ -346,7 +253,6 @@
   font-size: $type-size-6;
   text-transform: uppercase;
 }
-
 
 /*
    Page meta
@@ -375,12 +281,15 @@
   }
 }
 
+.page__inner-wrap > header .page__meta + .page__date {
+  margin-top: 0;
+}
+
 .page__meta-title {
   margin-bottom: 10px;
   font-size: $type-size-6;
   text-transform: uppercase;
 }
-
 
 /*
    Page taxonomy
@@ -411,102 +320,6 @@
   }
 }
 
-
-/*
-   Comments
-   ========================================================================== */
-
-.page__comments {
-  @include full();
-}
-
-.page__comments-title {
-  margin-top: 2rem;
-  margin-bottom: 10px;
-  padding-top: 2rem;
-  font-size: $type-size-6;
-  border-top: 1px solid $border-color;
-  text-transform: uppercase;
-}
-
-.page__comments-form {
-  padding: 1em;
-  background: $lighter-gray;
-  transition: $global-transition;
-
-  &.disabled {
-    input,
-    button,
-    textarea,
-    label {
-      pointer-events: none;
-      cursor: not-allowed;
-      box-shadow: none;
-      opacity: 0.65;
-    }
-  }
-}
-
-.comment {
-  @include clearfix();
-  margin: 1em 0;
-
-  &:not(:last-child) {
-    border-bottom: 1px solid $border-color;
-  }
-}
-
-.comment__avatar-wrapper {
-  float: left;
-  width: 60px;
-  height: 60px;
-
-  @include breakpoint($large) {
-    width: 100px;
-    height: 100px;
-  }
-}
-
-.comment__avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-
-  @include breakpoint($large) {
-    width: 80px;
-    height: 80px;
-    padding: 5px;
-    border: 1px solid $border-color;
-  }
-}
-
-.comment__content-wrapper {
-  float: right;
-  width: calc(100% - 60px);
-
-  @include breakpoint($large) {
-    width: calc(100% - 100px);
-  }
-}
-
-.comment__author {
-  margin: 0;
-
-  a {
-    text-decoration: none;
-  }
-}
-
-.comment__date {
-  @extend .page__meta;
-  margin: 0;
-
-  a {
-    text-decoration: none;
-  }
-}
-
-
 /*
    Related
    ========================================================================== */
@@ -515,12 +328,6 @@
   margin-top: 2em;
   padding-top: 1em;
   border-top: 1px solid $border-color;
-  @include clearfix();
-  float: left;
-
-  @include breakpoint($large) {
-    @include pre(2.5 of 12);
-  }
 
   a {
     color: inherit;
