@@ -53,6 +53,8 @@ The Cloudflare Pages workflow reads `/stocks.json` with a bearer token before bu
 
 The Worker deploys separately from Pages. From the repository root, use `npx wrangler@4.156.1 deploy --config scripts/stocks/wrangler.jsonc` in the same Cloudflare account. Preserve the existing KV namespace. To rotate access, set the same new random value for Worker secret `READ_TOKEN` and Actions secret `STOCK_SNAPSHOT_TOKEN`. Run `npm test` for normalization, access and failure-handling tests.
 
+New holdings use their ticker’s initial until a company mark is available. To add one, put a symbol with the ticker as its ID in the [local SVG sprite](../images/stock-marks.svg) and set its color under `marks` in [the page front matter](../_pages/stocks.html). The same color follows the holding from the table to the pie as rankings change. The bars compare each weight with the largest position. The pie shows each weight as a share of the whole.
+
 For annual performance, add a numeric `portfolio` return in percentage points to the appropriate year in [the page front matter](../_pages/stocks.html). The comparison appears only for completed rows. Update both benchmarks and the source link when adding years from a newer [Berkshire Hathaway annual report](https://www.berkshirehathaway.com/2025ar/2025ar.pdf#page=24).
 
 ## Xbox activity

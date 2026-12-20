@@ -5,6 +5,22 @@ description: "My individual stock holdings and the percentage each company repre
 permalink: /stocks/
 author_profile: true
 
+# Match the company symbols in images/stock-marks.svg. Keep each color
+# with the company even when monthly rankings change.
+marks:
+  BRK.B: "#304f76"
+  NET:   "#eb7c35"
+  AMZN:  "#e6ad3e"
+  AAPL:  "#8594a6"
+  V:     "#5c62a9"
+  AXP:   "#3286bf"
+  ANT:   "#c97158"
+  UBER:  "#424346"
+  NTDOY: "#d44e47"
+  NKE:   "#379386"
+  NVO:   "#5094ac"
+  UBS:   "#a74b69"
+
 # Add a numeric portfolio field to a year to show it in the comparison.
 # Benchmarks from Berkshire Hathaway's 2025 annual report, page 20.
 performance:
@@ -15,13 +31,17 @@ performance:
   - { year: 2021, sp500: 28.7, brk_a: 29.6 }
 ---
 
-{% include last-updated.html %}
+{% assign chart = site.data.stocks.holdings | stock_chart: page.marks %}
+{% assign symbols = '/images/stock-marks.svg' | relative_url %}
 
-<p>These are the individual stocks I own, weighted by market value. I’ve excluded ETFs and cash. The list updates on the first of each month.</p>
+<div class="stock-intro">
+  <img src="{{ '/images/stock-cherries.webp' | relative_url }}" alt="" width="576" height="384">
+  {% include last-updated.html %}
+  <p>I own <strong>{{ chart.holdings.size }} {% if chart.holdings.size == 1 %}stock{% else %}stocks{% endif %}</strong>. The weights reflect their market value and exclude ETFs and cash. This page updates on the first of each month.</p>
+</div>
 
-{% assign chart = site.data.stocks.holdings | stock_chart %}
 <div class="stocks">
-  <table class="stocks-table">
+  <table class="stocks-table stock-holdings">
     <caption class="visually-hidden">Stocks by portfolio weight</caption>
     <thead>
       <tr>
@@ -32,8 +52,17 @@ performance:
     </thead>
     <tbody>
       {% for stock in chart.holdings %}
-        <tr class="holding-{{ forloop.index }}">
-          <th scope="row"><span class="stock-key"></span>{{ stock.ticker | escape }}</th>
+        <tr class="holding-{{ forloop.index }}" style="--slice: {{ stock.color }}; --relative: {{ stock.relative }}">
+          <th scope="row">
+            <span class="stock-mark" aria-hidden="true" data-ticker="{{ stock.ticker | escape }}">
+              {% if stock.mark %}
+                <svg width="32" height="32"><use href="{{ symbols }}#{{ stock.mark }}"></use></svg>
+              {% else %}
+                <svg width="32" height="32" viewBox="0 0 32 32"><text x="16" y="21" text-anchor="middle">{{ stock.ticker | slice: 0 | escape }}</text></svg>
+              {% endif %}
+            </span>
+            {{ stock.ticker | escape }}
+          </th>
           <td>{{ stock.company | escape }}</td>
           <td>{{ stock.percentage }}</td>
         </tr>
@@ -41,8 +70,13 @@ performance:
     </tbody>
   </table>
 
-  <h2>Allocation</h2>
-  {% include stock-pie.html chart=chart %}
+  <section class="stock-allocation" aria-labelledby="allocation">
+    <h2 id="allocation">Allocation</h2>
+    {% if chart.holdings.size > 3 %}
+      <p>My three largest holdings make up <strong>{{ chart.top_three }}</strong> of the portfolio.</p>
+    {% endif %}
+    {% include stock-pie.html chart=chart symbols=symbols %}
+  </section>
 
   {% assign history = page.performance | where_exp: "row", "row.portfolio != nil" %}
   {% if history.size > 0 %}

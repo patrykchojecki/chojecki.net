@@ -1,14 +1,19 @@
 <svg class="stock-pie" viewBox="{{ include.chart.view_box }}"
      role="img" aria-label="Pie chart of the stock weights listed above">
   {% for stock in include.chart.holdings %}
-    {% assign label_x = stock.side | times: 217 %}
-    <g class="holding-{{ forloop.index }}">
+    {% assign label_x = stock.side | times: 222 %}
+    <g class="holding-{{ forloop.index }}" style="--slice: {{ stock.color }}">
       {% if include.chart.holdings.size == 1 %}
-        <circle r="165" />
+        <circle class="stock-pie__slice" r="{{ include.chart.radius }}" />
       {% else %}
         <path class="stock-pie__slice" d="{{ stock.arc }}" />
       {% endif %}
+      {% if stock.badge %}
+        <use href="{{ include.symbols }}#{{ stock.mark }}" x="{{ stock.badge.x }}" y="{{ stock.badge.y }}"
+             width="{{ stock.badge.size }}" height="{{ stock.badge.size }}" />
+      {% endif %}
       <path class="stock-pie__line" d="{{ stock.line }}" />
+      <circle cx="{{ stock.x }}" cy="{{ stock.y }}" r="3" />
       <text x="{{ label_x }}" y="{{ stock.label_y }}" dy="-.15em"{% if stock.side == -1 %} text-anchor="end"{% endif %}>{{ stock.ticker | escape }}<tspan x="{{ label_x }}" dy="1.2em">{{ stock.percentage }}</tspan></text>
     </g>
   {% endfor %}

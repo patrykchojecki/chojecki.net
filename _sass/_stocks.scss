@@ -1,22 +1,75 @@
 @use "sass:color";
-@use "sass:list";
 @use "variables" as *;
 
-.stocks {
+// Tuck the illustration into the whitespace next to the archive title.
+.archive:has(> .stock-intro) {
+  position: relative;
   container-type: inline-size;
+}
+
+.stock-intro {
+  margin-bottom: 1.25rem;
+
+  img {
+    display: none;
+  }
+
+  p:last-child {
+    max-width: 64ch;
+    margin: 1rem 0 0;
+    text-wrap: balance;
+  }
+}
+
+@container (min-width: 20rem) {
+  .stock-intro img {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: -0.5rem;
+    width: min(28%, 13rem);
+    pointer-events: none;
+  }
+}
+
+@container (min-width: 32rem) {
+  .stock-intro {
+    padding-right: min(30%, 14rem);
+
+    img {
+      top: 0.5rem;
+      width: min(30%, 14rem);
+    }
+  }
+}
+
+.stocks {
   font-variant-numeric: tabular-nums;
   --paper: #{$background-color};
+  --ink: #{$text-color};
   --muted: #{$primary-color};
-  --rule: #{color.mix($text-color, $border-color, 8%)};
+  --rule: #{color.mix($text-color, $border-color, 6%)};
+  --key: #{color.mix($text-color, $border-color, 19%)};
 
   html[data-theme="dark"] & {
     --paper: #{$dark-background-color};
+    --ink: #{$dark-text-color};
     --muted: #{$dark-text-secondary-color};
     --rule: #{$dark-border-color};
+    --key: #{color.mix($dark-text-color, $dark-border-color, 18%)};
+  }
+
+  // Keep the darkest bars and slices distinct against charcoal.
+  tr, .stock-pie g {
+    --paint: var(--slice);
+
+    html[data-theme="dark"] & {
+      --paint: color-mix(in srgb, var(--slice) 82%, white);
+    }
   }
 
   h2 {
-    margin: 2rem 0 1rem;
+    margin: 0 0 0.5rem;
     font-size: $type-size-3;
     font-weight: 600;
     letter-spacing: -0.015em;
@@ -25,23 +78,7 @@
   p {
     max-width: 64ch;
     color: var(--muted);
-  }
-}
-
-// Use the same key in the table and pie. The direct labels also identify
-// small slices and keep the chart readable without distinguishing colors.
-$slices: #405f75, $hermes-desaturated, #38867b, #8186b7, #d5a047, #bc5b5e, #6498bb,
-  #7f9e66, #a36240, #956f9c, #376369, #d88a76, #597b9b, #796363;
-
-@for $i from 1 through list.length($slices) {
-  .holding-#{$i} {
-    --slice: #{list.nth($slices, $i)};
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .stocks:has(.holding-#{$i}:hover) .holding-#{$i} {
-      --highlight: 1;
-    }
+    text-wrap: pretty;
   }
 }
 
@@ -64,6 +101,7 @@ $slices: #405f75, $hermes-desaturated, #38867b, #8186b7, #d5a047, #bc5b5e, #6498
   thead th {
     color: var(--muted);
     font-size: $type-size-6;
+    border-color: var(--key);
   }
 
   tr > :last-child,
@@ -75,35 +113,89 @@ $slices: #405f75, $hermes-desaturated, #38867b, #8186b7, #d5a047, #bc5b5e, #6498
   tr > * + * {
     padding-left: 0.75rem;
   }
+}
 
-  &:not(.stocks-returns) {
-    th:first-child {
-      width: 24%;
-      white-space: nowrap;
-    }
+.stock-holdings {
+  --mark: 2.125rem;
+  --inset: calc(var(--mark) + 0.75rem);
 
-    tr > :last-child {
-      white-space: nowrap;
-    }
+  th:first-child {
+    width: 22%;
+    padding-left: var(--inset);
+    white-space: nowrap;
+  }
 
-    thead th:first-child {
-      padding-left: 1.25rem;
-    }
+  tbody th {
+    position: relative;
+    height: calc(var(--mark) + 1.375rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
 
-    td:last-child {
-      font-weight: 500;
+  td:last-child {
+    position: relative;
+    width: 36%;
+    white-space: nowrap;
+    font-weight: 600;
+
+    // Scale bar lengths relative to the largest position.
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      height: 0.5rem;
+      margin-top: -0.25rem;
+      width: max(1px, (100% - 6rem) * var(--relative));
+      border-radius: $border-radius;
+      background: var(--paint);
     }
   }
 }
 
-.stock-key {
-  display: inline-block;
-  width: 0.65rem;
-  height: 0.65rem;
-  margin-right: 0.6rem;
-  border-radius: 50%;
-  background: var(--slice, #{$primary-color});
-  vertical-align: 0.05em;
+.stock-mark {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--mark);
+  height: var(--mark);
+  border-radius: 25%;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--slice) 60%, var(--ink));
+  background: color-mix(in srgb, var(--slice) 14%, var(--paper));
+  line-height: 1;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+  }
+
+  &[data-ticker="NET"], &[data-ticker="AMZN"] { color: var(--slice); }
+  &[data-ticker="AMZN"] svg { fill: var(--ink); }
+  &[data-ticker="AAPL"], &[data-ticker="UBS"], &[data-ticker="NKE"] { color: var(--ink); }
+  &[data-ticker="AXP"] { background: white; color: var(--slice); }
+  &[data-ticker="ANT"] { background: color-mix(in srgb, var(--slice) 55%, white); color: $dark-masthead-color; }
+  &[data-ticker="UBER"] { background: $dark-masthead-color; color: white; }
+  &[data-ticker="NTDOY"] { background: var(--slice); color: white; }
+}
+
+.stock-allocation {
+  margin: 2.5rem 0 2rem;
+  break-inside: avoid;
+
+  p {
+    margin: 0 0 1rem;
+    text-wrap: balance;
+  }
+
+  strong {
+    color: var(--ink);
+  }
 }
 
 .stock-pie {
@@ -111,29 +203,36 @@ $slices: #405f75, $hermes-desaturated, #38867b, #8186b7, #d5a047, #bc5b5e, #6498
   width: 100%;
   max-width: 44rem;
   margin-inline: auto;
-  break-inside: avoid;
   // Counteract the scaling of the SVG viewBox at narrow widths.
-  font-size: clamp(16px, 48px - 5cqi, 28px);
+  font-size: clamp(1rem, 3rem - 5cqi, 28px);
 
   g {
-    fill: var(--slice, #{$primary-color});
+    fill: var(--paint);
+  }
+
+  use {
+    fill: $background-color;
+    color: $background-color;
+    pointer-events: none;
   }
 
   text {
     fill: currentColor;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
 
   &__slice {
     stroke: var(--paper);
-    stroke-width: 0.75;
+    stroke-linejoin: round;
+    stroke-width: 1.25;
   }
 
   &__line {
     fill: none;
-    stroke: var(--muted);
+    stroke: color-mix(in srgb, var(--paint) 60%, var(--muted));
+    opacity: 0.8;
     vector-effect: non-scaling-stroke;
-    opacity: 0.65;
   }
 
   tspan {
@@ -142,9 +241,12 @@ $slices: #405f75, $hermes-desaturated, #38867b, #8186b7, #d5a047, #bc5b5e, #6498
   }
 }
 
-// Keep the numbers together when the reader enlarges text on a phone.
-@container (max-width: 19rem) {
-  .stocks-table:not(.stocks-returns) {
+// On phones pair each symbol with its name, and the number with its bar.
+@container (max-width: 34rem) {
+  .stock-holdings {
+    --mark: 2.5rem;
+    border-top: 1px solid var(--key);
+
     thead {
       position: absolute;
       clip-path: inset(50%);
@@ -155,24 +257,65 @@ $slices: #405f75, $hermes-desaturated, #38867b, #8186b7, #d5a047, #bc5b5e, #6498
 
     tbody tr {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      column-gap: 0.5rem;
-      padding-block: 0.5rem;
+      position: relative;
+      grid-template-columns: minmax(0, 1fr) clamp(4.5rem, 24cqi, 7rem);
+      gap: 0.1rem 1rem;
+      padding: 0.75rem 0 0.75rem var(--inset);
       border-bottom: 1px solid var(--rule);
     }
 
     tbody tr > *,
     tbody th:first-child {
+      position: static;
       width: auto;
+      height: auto;
       padding: 0;
       border: 0;
       white-space: normal;
     }
 
     td:first-of-type {
-      grid-area: 2 / 1 / 3 / -1;
+      grid-area: 2 / 1;
       color: var(--muted);
       font-size: $type-size-6;
+    }
+
+    tbody td:last-child {
+      position: relative;
+      grid-area: 1 / 2 / 3;
+      align-self: center;
+      width: auto;
+      padding-bottom: 1rem;
+      white-space: nowrap;
+
+      &::before {
+        inset: auto 0 0.15rem auto;
+        width: max(1px, 100% * var(--relative));
+        height: 0.375rem;
+      }
+    }
+  }
+}
+
+@container (max-width: 19rem) {
+  .stock-holdings {
+    --inset: 0;
+
+    .stock-mark {
+      display: none;
+    }
+
+    td:first-of-type {
+      grid-column: 1 / -1;
+    }
+
+    tbody td:last-child {
+      grid-row: 1;
+      padding: 0;
+
+      &::before {
+        display: none;
+      }
     }
   }
 
@@ -183,23 +326,37 @@ $slices: #405f75, $hermes-desaturated, #38867b, #8186b7, #d5a047, #bc5b5e, #6498
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .stocks-table tbody tr {
-    background-color: color-mix(in srgb, var(--slice, transparent) calc(8% * var(--highlight, 0)), transparent);
+  @for $i from 1 through 14 {
+    .stocks:has(.holding-#{$i}:hover) .holding-#{$i} {
+      --highlight: 1;
+    }
+  }
+
+  .stock-holdings tbody tr {
+    background-color: color-mix(in srgb, var(--slice) calc(6% * var(--highlight, 0)), transparent);
     transition: background-color 160ms ease;
   }
 
-  .stock-pie__slice {
+  .stock-holdings td:last-child::before {
+    transform: scaleY(calc(1 + 0.35 * var(--highlight, 0)));
+    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .stock-pie__slice, .stock-pie use {
     transition: opacity 160ms ease;
   }
 
-  .stocks:has(.stocks-table tr[class]:hover, .stock-pie g:hover) {
-    .stock-pie__slice {
-      opacity: var(--highlight, 0.55);
+  .stocks:has(.stock-holdings tbody tr:hover, .stock-pie g:hover) {
+    .stock-pie__slice, .stock-pie use {
+      opacity: var(--highlight, 0.5);
     }
 
     .stock-pie__line {
-      stroke-width: calc(1 + 1.5 * var(--highlight, 0));
-      opacity: var(--highlight, 0.65);
+      stroke-width: calc(1 + var(--highlight, 0));
     }
   }
+}
+
+.stocks-returns {
+  margin-top: 1rem;
 }

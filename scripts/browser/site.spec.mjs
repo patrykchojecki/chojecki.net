@@ -44,18 +44,19 @@ test('enlarged text reflows without horizontal scrolling', async ({ page }) => {
   }
 });
 
-test('stock percentages stay together and clear of adjacent cells', async ({ page }) => {
+test('stock percentages align at the right edge and pie labels stay legible', async ({ page }) => {
   await page.goto('/stocks/');
-  for (const [width, size] of [[390, 14], [320, 14], [320, 28]]) {
+  for (const [width, size] of [[1280, 15], [510, 14], [390, 14], [320, 14], [320, 28]]) {
     await page.setViewportSize({ width, height: 800 });
     await page.evaluate(px => { document.documentElement.style.fontSize = px + 'px'; }, size);
-    const fits = await page.locator('.stocks-table:first-child tbody tr').evaluateAll(rows =>
-      rows.every(row => {
+    const fits = await page.locator('.stock-holdings tbody tr').evaluateAll(rows =>
+      rows.length > 0 && rows.every(row => {
         const [ticker, , weight] = row.cells;
         const range = document.createRange();
         range.selectNodeContents(weight);
-        return range.getClientRects().length === 1 &&
-          ticker.getBoundingClientRect().right < range.getBoundingClientRect().left;
+        const text = range.getBoundingClientRect();
+        return range.getClientRects().length === 1 && ticker.getBoundingClientRect().right < text.left &&
+          Math.abs(row.getBoundingClientRect().right - text.right) <= 1;
       }));
     expect(fits, width + 'px with ' + size + 'px text').toBe(true);
     const labelsFit = await page.locator('.stock-pie').evaluate(chart => {
@@ -67,6 +68,28 @@ test('stock percentages stay together and clear of adjacent cells', async ({ pag
           a.top >= b.bottom || b.top >= a.bottom));
     });
     expect(labelsFit, 'pie labels at ' + width + 'px with ' + size + 'px text').toBe(true);
+  }
+});
+
+test('company marks load locally and bar lengths match the weights on desktop and phones', async ({ page }) => {
+  await page.goto('/stocks/');
+  await expect.poll(() => page.locator('.stock-intro img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  for (const viewport of [desktop, phone]) {
+    await page.setViewportSize(viewport);
+    const marks = page.locator('.stock-mark use, .stock-pie use');
+    await expect.poll(() => marks.evaluateAll(uses => uses.every(mark =>
+      mark.getAttribute('href').startsWith('/images/stock-marks.svg#') && mark.getBBox().width > 0
+    ))).toBe(true);
+    const bars = await page.locator('.stock-holdings tbody td:last-child').evaluateAll(cells =>
+      cells.map(cell => ({
+        weight: parseFloat(cell.textContent),
+        width: parseFloat(getComputedStyle(cell, '::before').width),
+      })));
+    expect(bars[0].width).toBeGreaterThan(50);
+    for (const bar of bars) {
+      const expected = bars[0].width * bar.weight / bars[0].weight;
+      expect(Math.abs(bar.width - expected)).toBeLessThan(1);
+    }
   }
 });
 
@@ -261,7 +284,8 @@ test.describe('without JavaScript', () => {
     await expect(chart.locator('g')).toHaveCount(await rows.count());
     const weights = [];
     for (const [i, row] of (await rows.all()).entries()) {
-      const ticker = await row.getByRole('rowheader').innerText();
+      const ticker = await row.locator('.stock-mark').getAttribute('data-ticker');
+      await expect(row.getByRole('rowheader')).toHaveAccessibleName(ticker);
       const [company, weight] = await row.getByRole('cell').allTextContents();
       expect(company).toBeTruthy();
       expect(weight).toMatch(/^\d+\.\d{2}%$/);
@@ -272,5 +296,9 @@ test.describe('without JavaScript', () => {
     }
     expect(weights).toEqual([...weights].sort((a, b) => b - a));
     expect(Math.abs(weights.reduce((a, b) => a + b, 0) - 100)).toBeLessThanOrEqual(weights.length * 0.005);
+    if (weights.length > 3) {
+      const combined = weights.slice(0, 3).reduce((a, b) => a + b, 0);
+      await expect(page.locator('.stock-allocation strong')).toHaveText(combined.toFixed(2) + '%');
+    }
   });
 });

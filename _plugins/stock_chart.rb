@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "zlib"
+
 # Keep the visible date, sitemap and structured data on the snapshot's date.
 Jekyll::Hooks.register :site, :post_read do |site|
   page = site.pages.find { |p| p.url == "/stocks/" }
@@ -8,16 +10,26 @@ end
 
 # Generate the table and labeled SVG together, including for readers without JS.
 module StockChart
-  RADIUS = 165
+  RADIUS = 178
 
-  def stock_chart(holdings)
+  def stock_chart(holdings, marks)
     total = holdings.sum { |stock| stock.fetch("weight") }
     unless (total - 100).abs < 0.001 && holdings.all? { |s| s["weight"].positive? }
       raise Jekyll::Errors::FatalException, "Stock weights must be positive and total 100%"
     end
 
-    stocks = holdings.sort_by { |stock| -stock["weight"] }.map do |stock|
-      stock.merge("percentage" => format("%.2f%%", stock["weight"]))
+    ranked = holdings.sort_by { |stock| -stock["weight"] }
+    stocks = ranked.map do |stock|
+      ticker, weight = stock.values_at("ticker", "weight")
+      color = marks[ticker]
+      # Newly listed companies get a consistent color and an initial until
+      # their logo is available. The horizontal bars all share one scale.
+      stock.merge(
+        "color" => color || "hsl(#{Zlib.crc32(ticker) % 360} 38% 48%)",
+        "mark" => color && ticker,
+        "percentage" => format("%.2f%%", weight),
+        "relative" => (weight.to_f / ranked.first["weight"]).round(6)
+      )
     end
     # Balance the two sides by weight, then separate neighboring small slices.
     left, right = [[], []]
@@ -28,29 +40,44 @@ module StockChart
     angle = -Math::PI * right.sum { |s| s["weight"] } / total
     (spread(right) + spread(left).reverse).each do |stock|
       sweep = 2 * Math::PI * stock["weight"] / total
-      x, y = point_on_pie(angle + sweep / 2, RADIUS + 4)
+      middle = angle + sweep / 2
+      x, y = point_on_pie(middle, RADIUS + 7)
       stock["arc"] = "M0 0 L#{point_on_pie(angle).join(' ')} A#{RADIUS} #{RADIUS} 0 " \
                      "#{sweep > Math::PI ? 1 : 0} 1 #{point_on_pie(angle + sweep).join(' ')} Z"
       stock["x"], stock["y"] = x, y
       stock["side"] = x.negative? ? -1 : 1
+      place_mark(stock, middle, sweep) if stock["mark"]
       angle += sweep
     end
 
     # Keep labels in arc order with enough room for two lines at phone widths.
     sides = stocks.group_by { |stock| stock["side"] }
-    height = [360, sides.values.map(&:size).max * 78].max
+    height = [396, sides.values.map(&:size).max * 76].max
     sides.each do |side, group|
       group.sort_by { |stock| stock["y"] }.each_with_index do |stock, index|
         y = ((index + 0.5) * height / group.size - height / 2).round(2)
         stock["label_y"] = y
-        stock["line"] = "M#{stock['x']} #{stock['y']} C#{side * 177} #{stock['y']} " \
-                        "#{side * 181} #{y} #{side * 207} #{y}"
+        stock["line"] = "M#{stock['x']} #{stock['y']} C#{side * 190} #{stock['y']} " \
+                        "#{side * 192} #{y} #{side * 211} #{y}"
       end
     end
-    { "holdings" => stocks, "view_box" => "-330 #{-height / 2} 660 #{height}" }
+    top_three = stocks.first(3).sum { |s| s["weight"] }
+    { "holdings" => stocks, "radius" => RADIUS, "top_three" => format("%.2f%%", top_three),
+      "view_box" => "-330 #{-height / 2} 660 #{height}" }
   end
 
   private
+
+  # Inscribe a square mark in the sector's largest circle. Always leave
+  # smaller slices clear and use the same outside labels for every stock.
+  def place_mark(stock, angle, sweep)
+    distance = RADIUS / (1 + Math.sin([sweep, Math::PI].min / 2))
+    size = [74, (RADIUS - distance) * 1.35].min.round
+    return if size < 44
+
+    x, y = point_on_pie(angle, stock["weight"] == 100 ? 0 : distance)
+    stock["badge"] = { "x" => (x - size / 2.0).round(2), "y" => (y - size / 2.0).round(2), "size" => size }
+  end
 
   def spread(group)
     # Pair smallest with largest, keeping middle-sized wedges at the poles.
