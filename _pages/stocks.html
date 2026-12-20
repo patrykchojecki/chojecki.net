@@ -33,7 +33,7 @@ performance:
   - { year: 2026, portfolio: 23.5, sp500: 7.87, brk_a: 14.37, through: "2026-12-18" }
 ---
 
-{% assign chart = site.data.stocks.holdings | stock_chart: page.companies %}
+{% assign chart = site.data.stocks | stock_chart: page.companies %}
 {% assign symbols = '/images/stock-marks.svg' | relative_url %}
 
 <div class="stock-intro">

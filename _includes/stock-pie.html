@@ -1,4 +1,5 @@
-<svg class="stock-pie" viewBox="{{ include.chart.view_box }}"
+<svg class="stock-pie" viewBox="-330 -{{ include.chart.height | divided_by: 2 }} 660 {{ include.chart.height }}"
+     style="--pie-ratio: {{ 660.0 | divided_by: include.chart.height | round: 5 }}"
      role="img" aria-label="Pie chart of the stock weights listed above. {{ include.chart.holdings.first.company | escape }} is the largest holding at {{ include.chart.holdings.first.percentage }}.">
   {% for stock in include.chart.holdings %}
     {% assign label_x = stock.side | times: 222 %}
@@ -14,7 +15,7 @@
              width="{{ stock.badge.size }}" height="{{ stock.badge.size }}" />
       {% endif %}
       <path class="stock-pie__line" d="{{ stock.line }}" />
-      <circle cx="{{ stock.x }}" cy="{{ stock.y }}" r="3.5" />
+      <circle class="stock-pie__pin" cx="{{ stock.x }}" cy="{{ stock.y }}" r="{{ stock.pin_radius }}" />
       <rect x="{% if stock.side == -1 %}-330{% else %}202{% endif %}" y="{{ stock.label_y | minus: 38 }}" width="128" height="76" fill="transparent" />
       <text x="{{ label_x }}" y="{{ stock.label_y }}" dy="-.15em"{% if stock.side == -1 %} text-anchor="end"{% endif %}><tspan{% if stock.ticker.size > 5 %} textLength="100" lengthAdjust="spacingAndGlyphs"{% endif %}>{{ stock.ticker | escape }}</tspan><tspan x="{{ label_x }}" dy="1.2em">{{ stock.percentage }}</tspan></text>
     </g>

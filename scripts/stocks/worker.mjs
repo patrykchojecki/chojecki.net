@@ -1,4 +1,5 @@
 import initial from '../../_data/stocks.json' with { type: 'json' };
+import { allocationLayout } from './allocation.mjs';
 
 const companies = new Map(initial.holdings.map(({ ticker, company }) => [ticker, company]));
 const key = 'stocks.json';
@@ -65,6 +66,11 @@ export async function stockWeights(table, request = fetch) {
     .sort((a, b) => b.weight - a.weight);
 }
 
+function snapshotWithLayout(updated, holdings) {
+  const allocation = allocationLayout(holdings.map(stock => stock.weight));
+  return { updated, holdings, allocation };
+}
+
 async function refresh(env, timestamp) {
   const url = new URL('https://docs.google.com/spreadsheets/d/' + env.SHEET_ID + '/gviz/tq');
   url.search = new URLSearchParams({
@@ -78,8 +84,8 @@ async function refresh(env, timestamp) {
   const { table } = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
   const holdings = await stockWeights(table);
   const updated = new Date(timestamp).toISOString().slice(0, 10);
-  const snapshot = JSON.stringify({ updated, holdings });
-  await env.STOCKS.put(key, snapshot);
+  const snapshot = snapshotWithLayout(updated, holdings);
+  await env.STOCKS.put(key, JSON.stringify(snapshot));
   return snapshot;
 }
 
@@ -104,9 +110,12 @@ export default {
     }
     try {
       // Only the very first authenticated read can seed a new namespace.
-      const snapshot = await env.STOCKS.get(key) ?? await refresh(env, Date.now());
-      return new Response(snapshot, {
-        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
+      const saved = await env.STOCKS.get(key);
+      let snapshot = saved ? JSON.parse(saved) : await refresh(env, Date.now());
+      // Upgrade the pre-layout snapshot on read without changing its date.
+      if (!snapshot.allocation) snapshot = snapshotWithLayout(snapshot.updated, snapshot.holdings);
+      return Response.json(snapshot, {
+        headers: { 'Cache-Control': 'private, no-store' },
       });
     } catch {
       return new Response(null, { status: 503 });

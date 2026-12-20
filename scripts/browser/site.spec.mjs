@@ -86,6 +86,31 @@ test('stock percentages line up and the pie and return labels fit', async ({ pag
   }
 });
 
+test('allocation lines connect the rim of their own slice to the matching label', async ({ page }) => {
+  await page.goto('/stocks/');
+  const broken = await page.locator('.stock-pie g[data-ticker]').evaluateAll(groups => groups.filter(group => {
+    const line = group.querySelector('.stock-pie__line');
+    const pin = group.querySelector('.stock-pie__pin');
+    const slice = group.querySelector('.stock-pie__slice');
+    const label = group.querySelector('text');
+    const length = line.getTotalLength();
+    const start = line.getPointAtLength(0);
+    const end = line.getPointAtLength(length);
+    const radius = Math.hypot(start.x, start.y);
+    const onRadius = scale => new DOMPoint(start.x * scale, start.y * scale);
+    if (!slice.isPointInFill(onRadius(0.98)) || slice.isPointInFill(onRadius(1.02)) ||
+        Math.hypot(start.x - pin.cx.baseVal.value, start.y - pin.cy.baseVal.value) > 0.01 ||
+        Math.abs(end.y - label.y.baseVal[0].value) > 0.1 ||
+        Math.abs(Math.abs(end.x - label.x.baseVal[0].value) - 12) > 0.1) return true;
+    for (let distance = 1; distance < length; distance += 2) {
+      const point = line.getPointAtLength(distance);
+      if (Math.hypot(point.x, point.y) < radius - 0.01) return true;
+    }
+    return false;
+  }).map(group => group.dataset.ticker));
+  expect(broken).toEqual([]);
+});
+
 test('the smallest pie label highlights its slice and the corresponding holding', async ({ page }) => {
   await page.setViewportSize(desktop);
   await page.emulateMedia({ reducedMotion: 'reduce' });

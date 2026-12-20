@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { allocationLayout } from './stocks/allocation.mjs';
 import worker, { stockWeights } from './stocks/worker.mjs';
 
 function portfolio(...rows) {
@@ -58,7 +59,40 @@ test('unexpected columns, incomplete data and unknown instruments fail closed', 
   }
 });
 
-test('the monthly job saves just the dated stock snapshot and only the build may read it', async t => {
+test('allocation pins stay on their own wedges and labels stay in order as weights change', () => {
+  for (const weights of [
+    [100], [75, 25], [45, 30, 20, 4.99, 0.01], [51.17, 24.4, 10.29, 8.57, 3.06, 1.96, 0.35, 0.2],
+    [27.12, 17, 11.06, 10.58, 8.13, 6.14, 5.56, 4.79, 3.96, 2.45, 2.04, 0.71, 0.46],
+  ]) {
+    const { slices, radius, height, lineEnd } = allocationLayout(weights);
+    assert.deepEqual(slices.map(s => s.weight), weights);
+    for (const slice of slices) {
+      const { x, y, start, sweep, row, bend, shoulder, pinRadius } = slice;
+      assert.ok(Math.abs(Math.hypot(x, y) - radius) < 0.001);
+      const offset = Math.atan2(y, x) - start - sweep / 2;
+      assert.ok(Math.abs(Math.atan2(Math.sin(offset), Math.cos(offset))) < sweep / 2);
+      assert.ok(Math.abs(row) + 38 <= height / 2);
+      assert.ok(bend >= Math.abs(x) && bend < lineEnd);
+      assert.ok(shoulder > radius || Math.abs(x) * (bend - Math.abs(x)) + y * (row - y) >= 0);
+      for (const other of slices) {
+        if (other === slice) continue;
+        assert.ok(Math.hypot(x - other.x, y - other.y) > pinRadius + other.pinRadius);
+        if (x * other.x > 0 && y > other.y) assert.ok(row - other.row >= 76);
+      }
+    }
+  }
+});
+
+test('reading an older snapshot adds its layout without refreshing the data or date', async () => {
+  const saved = { updated: '2026-12-01', holdings: [{ ticker: 'NET', company: 'Cloudflare', weight: 100 }] };
+  const request = new Request('https://example.org/stocks.json', { headers: { Authorization: 'Bearer test-only' } });
+  const response = await worker.fetch(request, {
+    READ_TOKEN: 'test-only', STOCKS: { get: () => JSON.stringify(saved) },
+  });
+  assert.deepEqual(await response.json(), { ...saved, allocation: allocationLayout([100]) });
+});
+
+test('the monthly job replaces holdings and their layout together and only the build may read them', async t => {
   const table = portfolio(['NET', 'Cloudflare', 1]);
   const kv = new Map();
   const env = {
@@ -75,16 +109,33 @@ test('the monthly job saves just the dated stock snapshot and only the build may
   assert.equal((await worker.fetch(new Request(url), env)).status, 404);
   assert.equal(upstream.mock.callCount(), 0);
   await worker.scheduled({ scheduledTime: Date.UTC(2026, 11, 1) }, env);
-  const response = await worker.fetch(new Request(url, { headers: { Authorization: 'Bearer test-only' } }), env);
+  const read = () => worker.fetch(new Request(url, { headers: { Authorization: 'Bearer test-only' } }), env);
+  const response = await read();
   assert.equal(upstream.mock.callCount(), 1);
   assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
   assert.deepEqual(await response.json(), {
     updated: '2026-12-01',
     holdings: [{ ticker: 'NET', company: 'Cloudflare', weight: 100 }],
+    allocation: allocationLayout([100]),
   });
+
+  table.rows = portfolio(
+    ['NET', 'Cloudflare', 0], ['AAPL', 'Apple', 0.12], ['AMZN', 'Amazon', 0.28], ['INDEX', 'ETF', 0.6],
+  ).rows;
+  await worker.scheduled({ scheduledTime: Date.UTC(2027, 0, 1) }, env);
+  const saved = JSON.parse(kv.get('stocks.json'));
+  assert.deepEqual(saved, {
+    updated: '2027-01-01',
+    holdings: [
+      { ticker: 'AMZN', company: 'Amazon', weight: 70 },
+      { ticker: 'AAPL', company: 'Apple', weight: 30 },
+    ],
+    allocation: allocationLayout([70, 30]),
+  });
+  assert.deepEqual(await (await read()).json(), saved);
 
   table.rows = [];
   t.mock.method(globalThis, 'setTimeout', fn => fn());
-  await assert.rejects(worker.scheduled({ scheduledTime: Date.UTC(2027, 0, 1) }, env), /Retained/);
-  assert.equal(JSON.parse(kv.get('stocks.json')).updated, '2026-12-01');
+  await assert.rejects(worker.scheduled({ scheduledTime: Date.UTC(2027, 1, 1) }, env), /Retained/);
+  assert.deepEqual(JSON.parse(kv.get('stocks.json')), saved);
 });

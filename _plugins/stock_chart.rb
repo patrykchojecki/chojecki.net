@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+require "open3"
 require "zlib"
 
 # Keep the visible date, sitemap and structured data on the snapshot's date.
@@ -10,7 +12,7 @@ end
 
 # Build the portfolio charts with the same data as their accessible tables.
 module StockChart
-  RADIUS = 178
+  LAYOUT_SCRIPT = File.expand_path("../scripts/stocks/layout-cli.mjs", __dir__)
 
   # The columns and the table share the same order, values and sign convention.
   # Nil is unpublished. An actual zero still gets a percentage in the table.
@@ -45,61 +47,54 @@ module StockChart
     { "rows" => rows, "ticks" => ticks, "missing" => values.include?(nil) }
   end
 
-  def stock_chart(holdings, companies)
+  def stock_chart(snapshot, companies)
+    holdings = snapshot.fetch("holdings")
     total = holdings.sum { |stock| stock.fetch("weight") }
     unless (total - 100).abs < 0.001 && holdings.all? { |s| s["weight"].positive? }
       raise Jekyll::Errors::FatalException, "Stock weights must be positive and total 100%"
     end
 
     ranked = holdings.sort_by { |stock| -stock["weight"] }
-    stocks = ranked.map do |stock|
+    layout = allocation_layout(snapshot["allocation"], ranked.map { |stock| stock["weight"] })
+    radius = layout.fetch("radius")
+    stocks = ranked.zip(layout.fetch("slices")).map do |stock, slice|
       ticker, weight = stock.values_at("ticker", "weight")
       company = companies.fetch(ticker, {})
       color = company["color"]
       # Newly listed companies get a consistent color and an initial until
       # their logo is available. The horizontal bars all share one scale.
-      stock.merge(
+      item = stock.merge(
         "company" => company.fetch("name", stock["company"]),
         "color" => color || "hsl(#{Zlib.crc32(ticker) % 360} 38% 48%)",
         "mark" => color && ticker,
         "percentage" => format("%.2f%%", weight),
         "relative" => (weight.to_f / ranked.first["weight"]).round(6)
       )
+      angle, sweep, x, y, row = slice.values_at("start", "sweep", "x", "y", "row")
+      item["arc"] = "M0 0 L#{point_on_pie(angle, radius).join(' ')} A#{radius} #{radius} 0 " \
+                    "#{sweep > Math::PI ? 1 : 0} 1 #{point_on_pie(angle + sweep, radius).join(' ')} Z"
+      item["x"], item["y"], item["label_y"] = x, y, row
+      item["side"] = x.negative? ? -1 : 1
+      item["pin_radius"] = slice.fetch("pinRadius").round(3)
+      item["line"] = leader_line(slice, item["side"], layout.fetch("lineEnd"))
+      place_mark(item, angle + sweep / 2, sweep, radius) if item["mark"]
+      item
     end
-    # Balance the two sides by weight, then separate neighboring small slices.
-    left, right = [[], []]
-    stocks.each do |stock|
-      side = [left, right].min_by { |group| group.sum { |s| s["weight"] } }
-      side << stock
-    end
-    angle = -Math::PI * right.sum { |s| s["weight"] } / total
-    (spread(right) + spread(left).reverse).each do |stock|
-      sweep = 2 * Math::PI * stock["weight"] / total
-      middle = angle + sweep / 2
-      x, y = point_on_pie(middle, RADIUS + 7)
-      stock["arc"] = "M0 0 L#{point_on_pie(angle).join(' ')} A#{RADIUS} #{RADIUS} 0 " \
-                     "#{sweep > Math::PI ? 1 : 0} 1 #{point_on_pie(angle + sweep).join(' ')} Z"
-      stock["x"], stock["y"] = x, y
-      stock["side"] = x.negative? ? -1 : 1
-      place_mark(stock, middle, sweep) if stock["mark"]
-      angle += sweep
-    end
-
-    # Keep labels in arc order with enough room for two lines at phone widths.
-    sides = stocks.group_by { |stock| stock["side"] }
-    height = [396, sides.values.map(&:size).max * 76].max
-    sides.each do |side, group|
-      group.sort_by { |stock| stock["y"] }.each_with_index do |stock, index|
-        y = ((index + 0.5) * height / group.size - height / 2).round(2)
-        stock["label_y"] = y
-        stock["line"] = "M#{stock['x']} #{stock['y']} C#{side * 190} #{stock['y']} " \
-                        "#{side * 192} #{y} #{side * 211} #{y}"
-      end
-    end
-    { "holdings" => stocks, "radius" => RADIUS, "view_box" => "-330 #{-height / 2} 660 #{height}" }
+    { "holdings" => stocks, "radius" => radius, "height" => layout.fetch("height") }
   end
 
   private
+
+  # Production gets its positions from the Worker. Run the same calculation
+  # for offline snapshots and when editing the weights in a local preview.
+  def allocation_layout(layout, weights)
+    return layout if layout && layout.fetch("slices").map { |s| s.fetch("weight") } == weights
+
+    output, status = Open3.capture2("node", LAYOUT_SCRIPT, JSON.generate(weights))
+    raise Jekyll::Errors::FatalException, "Stock allocation layout failed" unless status.success?
+
+    JSON.parse(output)
+  end
 
   # Carry the exact growth factor forward. A missing year breaks the chain
   # for that series only, so no later total silently skips a period.
@@ -132,21 +127,31 @@ module StockChart
 
   # Inscribe a square mark in the sector's largest circle. Always leave
   # smaller slices clear and use the same outside labels for every stock.
-  def place_mark(stock, angle, sweep)
-    distance = RADIUS / (1 + Math.sin([sweep, Math::PI].min / 2))
-    size = [74, (RADIUS - distance) * 1.35].min.round
+  def place_mark(stock, angle, sweep, radius)
+    distance = radius / (1 + Math.sin([sweep, Math::PI].min / 2))
+    size = [74, (radius - distance) * 1.35].min.round
     return if size < 44
 
     x, y = point_on_pie(angle, stock["weight"] == 100 ? 0 : distance)
     stock["badge"] = { "x" => (x - size / 2.0).round(2), "y" => (y - size / 2.0).round(2), "size" => size }
   end
 
-  def spread(group)
-    # Pair smallest with largest, keeping middle-sized wedges at the poles.
-    group.reverse.zip(group).flatten.take(group.size).reverse.rotate(1)
+  # A straight shoulder beside each label, with a small fillet where
+  # the diagonal meets it. Level leaders need no bend.
+  def leader_line(slice, side, line_end)
+    x, y, row, bend, shoulder = slice.values_at("x", "y", "row", "bend", "shoulder")
+    path = "M#{x} #{y}"
+    rise = row - y
+    return "#{path} H#{side * line_end}" if rise.zero?
+
+    path << " H#{side * shoulder}" if shoulder
+    run = bend - (shoulder || x.abs)
+    trim = [7 / Math.hypot(run, rise), 0.5].min
+    path + " L#{side * (bend - run * trim).round(2)} #{(row - rise * trim).round(2)}" \
+           " Q#{side * bend.round(2)} #{row} #{side * (bend + 7).round(2)} #{row} H#{side * line_end}"
   end
 
-  def point_on_pie(angle, radius = RADIUS)
+  def point_on_pie(angle, radius)
     [(Math.cos(angle) * radius).round(3), (Math.sin(angle) * radius).round(3)]
   end
 end
