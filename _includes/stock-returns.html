@@ -1,5 +1,5 @@
 {% assign history = page.performance | stock_returns: page.series, include.cumulative %}
-<table class="stocks-table stocks-returns{% if include.cumulative %} stocks-cumulative{% endif %}" aria-labelledby="{{ include.heading }}" aria-describedby="returns-note">
+<table class="stocks-table stocks-returns{% if include.cumulative %} stocks-cumulative{% endif %}" aria-labelledby="{{ include.heading }}">
   <thead>
     <tr>
       <th scope="col">
@@ -32,7 +32,7 @@
               {% endfor %}
             </span>
           {% endif %}
-          {{ row.year }}{% if row.through %} <small>YTD</small>{% endif %}
+          {% if row.through %}<time datetime="{{ row.through }}">{{ row.year }} <small>YTD</small></time>{% else %}{{ row.year }}{% endif %}
         </th>
       {% endfor %}
     </tr>

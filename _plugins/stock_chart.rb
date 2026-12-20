@@ -96,11 +96,7 @@ module StockChart
                         "#{side * 192} #{y} #{side * 211} #{y}"
       end
     end
-    leaders = ranked.first(3)
-    { "holdings" => stocks, "radius" => RADIUS,
-      "top_three" => format("%.2f%%", leaders.sum { |s| s["weight"] }),
-      "leaders" => leaders.map { |s| s["company"].sub(/ \(Class [A-Z]\)\z/, "") },
-      "view_box" => "-330 #{-height / 2} 660 #{height}" }
+    { "holdings" => stocks, "radius" => RADIUS, "view_box" => "-330 #{-height / 2} 660 #{height}" }
   end
 
   private

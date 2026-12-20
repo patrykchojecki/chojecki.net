@@ -238,15 +238,6 @@ $series: () !default;
 .stock-allocation {
   margin: 2.5rem 0;
   break-inside: avoid;
-
-  p {
-    margin: 0 0 1.5rem;
-    text-wrap: balance;
-  }
-
-  strong {
-    color: var(--ink);
-  }
 }
 
 // Keep Safari's selection menu off both charts. The names and percentages
@@ -453,8 +444,6 @@ $series: () !default;
   p { margin: 0; }
   & + & { margin-top: 2.5rem; }
 }
-
-#returns-note time { white-space: nowrap; }
 
 // The chart lives in the year headers so the columns always line up with
 // their exact figures, even as the leading column and the text resize.

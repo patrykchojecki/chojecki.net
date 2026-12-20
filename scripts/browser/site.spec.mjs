@@ -406,10 +406,6 @@ test.describe('without JavaScript', () => {
     }
     expect(weights).toEqual([...weights].sort((a, b) => b - a));
     expect(Math.abs(weights.reduce((a, b) => a + b, 0) - 100)).toBeLessThanOrEqual(weights.length * 0.005);
-    if (weights.length > 3) {
-      const combined = weights.slice(0, 3).reduce((a, b) => a + b, 0);
-      await expect(page.locator('.stock-allocation strong')).toHaveText(combined.toFixed(2) + '%');
-    }
   });
 
   test('annual returns compare the portfolio with both benchmarks', async ({ page }) => {
@@ -420,7 +416,7 @@ test.describe('without JavaScript', () => {
     await expect(table).toBeInViewport();
     await expect(table.getByRole('rowheader')).toHaveText(['My Portfolio', 'S&P 500', 'Berkshire Hathaway']);
     const rows = table.locator('tbody tr');
-    const cutoff = page.locator('#returns-note time');
+    const cutoff = table.locator('thead time');
     const date = await cutoff.count() ? await cutoff.getAttribute('datetime') : null;
     const headings = table.getByRole('columnheader');
     const years = ['Year', '2023', '2024', '2025', date ? '2026 YTD' : '2026'];

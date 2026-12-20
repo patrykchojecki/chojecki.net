@@ -5,8 +5,7 @@ description: "The stocks I own, their portfolio weights, and how my annual and c
 permalink: /stocks/
 author_profile: true
 
-# Match the symbols in images/stock-marks.svg. The monthly snapshot supplies
-# weights and shorter names for the sentence above the pie.
+# Match the symbols in images/stock-marks.svg.
 companies:
   BRK.B: { name: "Berkshire Hathaway Inc. (Class B)", color: "#304f76" }
   NET:   { name: "Cloudflare, Inc.", color: "#dc6925" }
@@ -95,9 +94,6 @@ performance:
 
   <section class="stock-allocation" aria-labelledby="allocation">
     <h2 id="allocation">Allocation</h2>
-    {% if chart.holdings.size > 3 %}
-      <p>{{ chart.leaders | array_to_sentence_string | escape }} make up <strong>{{ chart.top_three }}</strong> of the total.</p>
-    {% endif %}
     {% include stock-pie.html chart=chart symbols=symbols %}
   </section>
 
@@ -111,8 +107,4 @@ performance:
     <p>Each column shows the compounded return since January {{ page.performance.first.year }}.</p>
     {% include stock-returns.html heading="cumulative-returns" cumulative=true %}
   </section>
-  {% assign cutoff = page.performance.last.through %}
-  <p class="small" id="returns-note">
-    Benchmark data from <a href="https://lt.morningstar.com/1c6qh1t6k9/stockreport/default.aspx?ClientFund=0&amp;CurrencyId=USD&amp;Id=0P0000063T&amp;SecurityToken=0P0000063T%5D3%5D0%5DE0EXG%24XNYS&amp;tab=1">Morningstar</a>{% if cutoff %} through <time datetime="{{ cutoff }}">{{ cutoff | date: "%-d %B %Y" }}</time>{% endif %}.
-  </p>
 </div>
