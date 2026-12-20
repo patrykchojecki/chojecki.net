@@ -113,6 +113,18 @@ class CloudflareTests(unittest.TestCase):
         self.assertEqual(before, after)
         self.assertIn(external, (self.root / "index.html").read_text())
 
+    def test_portfolio_policy_keeps_connections_local_and_forbids_embedding(self):
+        (self.root / "stocks").mkdir()
+        (self.root / "stocks/index.html").write_text(self.html)
+        optimize(self.root)
+        rules = header_rules(self.root)
+        self.assertNotIn("content-security-policy", rules["/"])
+        self.assertIn("link", rules["/stocks/"])
+        policy = rules["/stocks/"]["content-security-policy"].split("; ")
+        for directive in ("base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+                          "connect-src 'self'", "script-src-attr 'none'"):
+            self.assertIn(directive, policy)
+
     def test_missing_css_resource_blocks_upload(self):
         (self.root / "assets/webfonts/icons.woff2").unlink()
         with self.assertRaisesRegex(ValueError, "CSS resource"):

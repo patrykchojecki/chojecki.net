@@ -44,6 +44,19 @@ test('enlarged text reflows without horizontal scrolling', async ({ page }) => {
   }
 });
 
+test('the stock page renders without a data request or any external resources', async ({ page, baseURL }) => {
+  let unexpected = 0;
+  page.on('request', request => {
+    if (new URL(request.url()).origin !== baseURL ||
+        ['fetch', 'xhr', 'eventsource', 'websocket'].includes(request.resourceType())) unexpected++;
+  });
+  await page.goto('/stocks/');
+  await page.getByRole('link', { name: 'Allocation' }).click();
+  await expect(page.locator('.stock-pie')).toBeInViewport();
+  await page.evaluate(() => document.fonts.ready);
+  expect(unexpected).toBe(0);
+});
+
 test('stock percentages line up and the pie and return labels fit', async ({ page }) => {
   await page.goto('/stocks/');
   for (const [width, size] of [[1280, 15], [510, 14], [390, 14], [375, 14], [320, 14], [320, 28]]) {

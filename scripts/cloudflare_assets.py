@@ -6,6 +6,13 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 IMMUTABLE = "public, max-age=31536000, immutable"
+# The portfolio has no browser API, embeds or form submissions. Cloudflare
+# may inject its own detection script and a same-origin challenge frame.
+STOCKS_POLICY = (
+    "base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'; "
+    "connect-src 'self'; frame-src 'self'; font-src 'self'; img-src 'self' data:; "
+    "script-src-attr 'none'"
+)
 FINGERPRINT = re.compile(r"\.[0-9a-f]{16}(?=\.[^.]+$)")
 CSS_URL = re.compile(r"url\(\s*(['\"]?)([^)'\"]+)\1\s*\)")
 HTML_ASSET = re.compile(
@@ -80,7 +87,10 @@ def optimize(root):
     for target in sorted(mapping.values()):
         headers.extend([target, f"  Cache-Control: {IMMUTABLE}", ""])
     for route in hints:
-        headers.extend([route, f"  Link: <{stylesheet}>; rel=preload; as=style", ""])
+        headers.extend([route, f"  Link: <{stylesheet}>; rel=preload; as=style"])
+        if route == "/stocks/":
+            headers.append(f"  Content-Security-Policy: {STOCKS_POLICY}")
+        headers.append("")
     # Keep the historical CV accessible without retaining stale indexing headers
     # in the custom domain's additional cache layer.
     headers.extend(["/assets/Patryk*CV.pdf", "  X-Robots-Tag: noindex",
