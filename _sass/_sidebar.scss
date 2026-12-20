@@ -33,6 +33,7 @@
 
 .author-profile {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
 
@@ -65,7 +66,8 @@
 }
 
 .author__content {
-  flex: 1;
+  // Allow Follow to wrap before enlarged profile text breaks mid-word.
+  flex: 1 1 7rem;
   min-width: 0;
 }
 
@@ -92,6 +94,7 @@
 .author__urls-wrapper {
   position: relative;
   flex: none;
+  margin-left: auto;
   z-index: 10;
 
   button {

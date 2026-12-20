@@ -1,0 +1,72 @@
+---
+layout: archive
+title: "Stock Portfolio"
+description: "My individual stock holdings and the percentage each company represents in my stock portfolio."
+permalink: /stocks/
+author_profile: true
+
+# Add a numeric portfolio field to a year to show it in the comparison.
+# Benchmarks from Berkshire Hathaway's 2025 annual report, page 20.
+performance:
+  - { year: 2025, sp500: 17.9, brk_a: 10.9 }
+  - { year: 2024, sp500: 25.0, brk_a: 25.5 }
+  - { year: 2023, sp500: 26.3, brk_a: 15.8 }
+  - { year: 2022, sp500: -18.1, brk_a: 4.0 }
+  - { year: 2021, sp500: 28.7, brk_a: 29.6 }
+---
+
+{% include last-updated.html %}
+
+<p>These are the individual stocks I own, weighted by market value. I’ve excluded ETFs and cash. The list updates on the first of each month.</p>
+
+{% assign chart = site.data.stocks.holdings | stock_chart %}
+<div class="stocks">
+  <table class="stocks-table">
+    <caption class="visually-hidden">Stocks by portfolio weight</caption>
+    <thead>
+      <tr>
+        <th scope="col">Ticker</th>
+        <th scope="col">Company</th>
+        <th scope="col">Weight</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for stock in chart.holdings %}
+        <tr class="holding-{{ forloop.index }}">
+          <th scope="row"><span class="stock-key"></span>{{ stock.ticker | escape }}</th>
+          <td>{{ stock.company | escape }}</td>
+          <td>{{ stock.percentage }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Allocation</h2>
+  {% include stock-pie.html chart=chart %}
+
+  {% assign history = page.performance | where_exp: "row", "row.portfolio != nil" %}
+  {% if history.size > 0 %}
+    <h2 id="annual-returns">Annual returns</h2>
+    <table class="stocks-table stocks-returns" aria-labelledby="annual-returns">
+      <thead>
+        <tr>
+          <th scope="col">Year</th>
+          <th scope="col">Portfolio</th>
+          <th scope="col">S&amp;P 500</th>
+          <th scope="col">BRK.A</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in history %}
+          <tr>
+            <th scope="row">{{ row.year }}</th>
+            <td>{{ row.portfolio }}%</td>
+            <td>{{ row.sp500 }}%</td>
+            <td>{{ row.brk_a }}%</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="small">I compare my calendar-year returns with the S&amp;P 500 including dividends and Berkshire Hathaway’s Class A shares. Both benchmarks come from <a href="https://www.berkshirehathaway.com/2025ar/2025ar.pdf#page=24">Berkshire’s annual report</a>.</p>
+  {% endif %}
+</div>

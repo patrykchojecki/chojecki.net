@@ -1,0 +1,11 @@
+{
+  "name": "chojecki-stock-snapshot",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "triggers": { "crons": ["0 0 1 * *"] },
+  "kv_namespaces": [
+    { "binding": "STOCKS", "id": "78e9c088293a4f4b8adb973b2059c6e6" }
+  ]
+}

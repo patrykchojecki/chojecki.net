@@ -1,0 +1,17 @@
+{
+  "updated": "2026-12-20",
+  "holdings": [
+    {"ticker": "BRK.B", "company": "Berkshire Hathaway (Class B)", "weight": 29.86},
+    {"ticker": "NET", "company": "Cloudflare", "weight": 19.43},
+    {"ticker": "AMZN", "company": "Amazon", "weight": 11.99},
+    {"ticker": "AAPL", "company": "Apple", "weight": 10.94},
+    {"ticker": "V", "company": "Visa", "weight": 8.32},
+    {"ticker": "AXP", "company": "American Express", "weight": 5.87},
+    {"ticker": "ANT", "company": "Anthropic", "weight": 4.02},
+    {"ticker": "UBER", "company": "Uber Technologies", "weight": 3.88},
+    {"ticker": "NTDOY", "company": "Nintendo", "weight": 2.33},
+    {"ticker": "NKE", "company": "Nike", "weight": 2.06},
+    {"ticker": "NVO", "company": "Novo Nordisk", "weight": 0.75},
+    {"ticker": "UBS", "company": "UBS Group", "weight": 0.55}
+  ]
+}

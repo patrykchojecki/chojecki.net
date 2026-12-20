@@ -10,7 +10,7 @@ python3 scripts/prepare-cloudflare.py
 npm run check:site
 ```
 
-`npm run check` runs the OpenXBL tests, all Python regression tests, the JavaScript build, and the production Jekyll build with generated-site validation. Despite its historical name, `npm run test:seo` covers hosting, asset preparation, publication containment, and measurement tools as well as search metadata.
+`npm run check` runs the stock snapshot and OpenXBL tests, all Python regression tests, the JavaScript build, and the production Jekyll build with generated-site validation. Despite its historical name, `npm run test:seo` covers hosting, asset preparation, publication containment, and measurement tools as well as search metadata.
 
 `prepare-cloudflare.py` adds HTTP redirects, content-hashed assets, caching headers, and stylesheet preload hints to `_site/`. It also checks upload limits and rejects runtime functions. Rebuild with `npm run build` to restore plain Jekyll output.
 
@@ -37,10 +37,23 @@ A fresh local build can differ from the deployed build, especially when Xbox dat
 | `CLOUDFLARE_API_TOKEN` | Actions secret | Token scoped to Account → Cloudflare Pages → Edit for that account; no DNS access needed |
 | `CLOUDFLARE_CUSTOM_DOMAIN_ACTIVE` | Repository variable | Set to `true` to verify `https://chojecki.net` after deployment |
 | `OPENXBL_API_KEY` | Actions secret, optional | Fetch live Xbox activity before building |
+| `STOCK_SNAPSHOT_TOKEN` | Actions secret | Read the monthly stock snapshot from the Worker |
 
 The [Cloudflare workflow](../.github/workflows/cloudflare.yml) deploys on pushes to `master`, every six hours, and on manual dispatch. It verifies a preview before publishing the same files to production, then checks the Pages origin and configured custom domain. A failed post-deployment check does not automatically roll back the site; follow the [rollback procedure](cloudflare/README.md#rollback-procedure).
 
 The [pull-request workflow](../.github/workflows/check.yml) runs validation and packaging without credentials or uploads. The [GitHub Pages workflow](../.github/workflows/static.yml) is manual rollback only. Deployment actions are pinned to commit hashes, and [Dependabot](../.github/dependabot.yml) checks Actions, npm, and Bundler dependencies weekly.
+
+## Stock portfolio
+
+The [Worker](stocks/worker.mjs) runs on the first of each month at 00:00 UTC. It reads only ticker, instrument name and weight from columns B, C and J of the `Portfolio` tab using a [Google Sheets query](https://developers.google.com/chart/interactive/docs/spreadsheets). The source requires link-view access. Keep the spreadsheet ID in the Worker secret `SHEET_ID` and avoid putting the link or raw sheet data in this repository.
+
+The Worker excludes funds and cash, recalculates weights relative to individual stocks and distributes rounding differences across the largest fractional remainders. Company names come from the [local snapshot](../_data/stocks.json) or [Nasdaq’s symbol directory](https://www.nasdaqtrader.com/trader.aspx?id=symboldirdefs). A new stock outside that directory needs a verified name in the local snapshot and a Worker redeploy. Invalid or unrecognized data leaves the previous snapshot and its date in KV.
+
+The Cloudflare Pages workflow reads `/stocks.json` with a bearer token before building. The first authenticated read seeds an empty namespace. Following reads return the saved snapshot. The existing six-hour build schedule publishes the next update. A failed download stops that deployment so an older checked-in snapshot cannot replace a newer one. Local and pull-request builds run offline with the checked-in snapshot.
+
+The Worker deploys separately from Pages. From the repository root, use `npx wrangler@4.156.1 deploy --config scripts/stocks/wrangler.jsonc` in the same Cloudflare account. Preserve the existing KV namespace. To rotate access, set the same new random value for Worker secret `READ_TOKEN` and Actions secret `STOCK_SNAPSHOT_TOKEN`. Run `npm test` for normalization, access and failure-handling tests.
+
+For annual performance, add a numeric `portfolio` return in percentage points to the appropriate year in [the page front matter](../_pages/stocks.html). The comparison appears only for completed rows. Update both benchmarks and the source link when adding years from a newer [Berkshire Hathaway annual report](https://www.berkshirehathaway.com/2025ar/2025ar.pdf#page=24).
 
 ## Xbox activity
 

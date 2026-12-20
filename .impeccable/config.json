@@ -84,6 +84,15 @@
         ],
         "createdAt": "2026-12-12T05:38:47.860Z",
         "reason": "Design review confirmed the existing .show-modal backdrop uses 85% black only to dim the page behind the modal."
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "28px",
+        "files": [
+          "_sass/_stocks.scss"
+        ],
+        "createdAt": "2026-12-20T14:01:57.692Z",
+        "reason": "Codex reviewed the stock SVG at 320px and 390px. Its 28-unit cap renders at 12.4px to 15.4px on these phones, matching the label and body type scale after viewBox scaling."
       }
     ]
   }

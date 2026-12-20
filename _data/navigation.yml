@@ -9,5 +9,8 @@ main:
     url: /projects/
     section: cherrycurrency
 
+  - title: "Stocks"
+    url: /stocks/
+
   - title: "Now"
     url: /now/

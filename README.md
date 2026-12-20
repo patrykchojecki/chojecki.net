@@ -1,6 +1,6 @@
 # chojecki.net
 
-Source for [Patryk Chojecki’s personal website](https://chojecki.net): biography, CV, projects, and current interests. Built with Jekyll, checked by GitHub Actions, and published to Cloudflare Pages from `master`.
+Source for [Patryk Chojecki’s personal website](https://chojecki.net), including his biography, CV, projects, stock portfolio, and current interests. Built with Jekyll, checked by GitHub Actions, and published to Cloudflare Pages from `master`.
 
 ## Run locally
 
@@ -44,7 +44,7 @@ The browser suite starts a temporary server on `127.0.0.1:4175`. It covers respo
 | --- | --- |
 | `npm run serve` | Serve the development site on port 4001 |
 | `npm run watch:js` | Rebuild the main JavaScript bundle on source changes |
-| `npm test` | Run the OpenXBL regression tests |
+| `npm test` | Run the stock snapshot and OpenXBL regression tests |
 | `npm run test:browser` | Exercise the current `_site/` build in Chromium and WebKit |
 | `npm run test:seo` | Run all Python checks’ regression tests, including hosting and assets |
 | `npm run build` | Build JavaScript and the production site, then validate the output |
@@ -59,7 +59,7 @@ Pull requests run [Check site](.github/workflows/check.yml), including Cloudflar
 | --- | --- |
 | [_pages/](./_pages/) | Home/about, CV, Now, projects listing, and other pages |
 | [_portfolio/](./_portfolio/) | Project entries rendered on the projects listing |
-| [_data/](./_data/) | Navigation, profile links, UI labels, and Xbox preview data |
+| [_data/](./_data/) | Navigation, profile links, UI labels, stock snapshot, and Xbox preview data |
 | [_config.yml](_config.yml) | Site identity, metadata, collections, and publication settings |
 | [_includes/](./_includes/), [_layouts/](./_layouts/) | Shared components and page templates |
 | [_sass/](./_sass/), [assets/](./assets/), [images/](./images/) | Styles, JavaScript, fonts, PDFs, and images |
@@ -71,6 +71,8 @@ Read [PRODUCT.md](PRODUCT.md) for content constraints and [DESIGN.md](DESIGN.md)
 `_site/`, dependency directories, local caches, `.geo/` reports, and live `_data/xbox.json` are generated or local files. Keep them out of commits.
 
 ## Deployment and maintenance
+
+The [stock portfolio](./_pages/stocks.html) uses a [checked-in snapshot](./_data/stocks.json) for local and pull-request builds. A separate [monthly Cloudflare Worker](./scripts/README.md#stock-portfolio) supplies the production build. The table, pie chart and update date render as static HTML and SVG.
 
 Security reporting is configured in [`.well-known/security.txt`](.well-known/security.txt),
 following [RFC 9116](https://www.rfc-editor.org/rfc/rfc9116.html) and

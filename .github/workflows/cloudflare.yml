@@ -46,6 +46,15 @@ jobs:
           npm test
           npm run test:seo
 
+      - name: Load the latest monthly stock snapshot
+        env:
+          STOCK_SNAPSHOT_TOKEN: ${{ secrets.STOCK_SNAPSHOT_TOKEN }}
+        run: |
+          curl --fail --silent --show-error --retry 3 --max-time 30 \
+            --header "Authorization: Bearer $STOCK_SNAPSHOT_TOKEN" \
+            --output _data/stocks.json \
+            https://chojecki-stock-snapshot.patryk-chojecki.workers.dev/stocks.json
+
       - name: Fetch Xbox activity
         id: xbox
         continue-on-error: true

@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the public pages fit narrow phones, tablets and desktop screens', async ({ page }) => {
-  for (const path of ['/', '/cv/', '/projects/', '/now/', '/cherrycurrency/',
+  for (const path of ['/', '/cv/', '/projects/', '/stocks/', '/now/', '/cherrycurrency/',
     '/cherrycurrency/privacy/', '/cherrycurrency/support/', '/terms/', '/sitemap/', '/404.html']) {
     await page.goto(path);
     await expect(page.getByRole('main')).toBeVisible();
@@ -35,12 +35,38 @@ test('the public pages fit narrow phones, tablets and desktop screens', async ({
 
 test('enlarged text reflows without horizontal scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
-  for (const path of ['/terms/', '/cherrycurrency/', '/cherrycurrency/support/', '/cherrycurrency/privacy/']) {
+  for (const path of ['/stocks/', '/terms/', '/cherrycurrency/', '/cherrycurrency/support/', '/cherrycurrency/privacy/']) {
     await page.goto(path);
     await page.addStyleTag({ content: 'html { font-size: 28px; }' });
     await page.getByRole('button', { name: 'More pages' }).click();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await expect(page.locator('.hidden-links')).toBeInViewport();
+  }
+});
+
+test('stock percentages stay together and clear of adjacent cells', async ({ page }) => {
+  await page.goto('/stocks/');
+  for (const [width, size] of [[390, 14], [320, 14], [320, 28]]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(px => { document.documentElement.style.fontSize = px + 'px'; }, size);
+    const fits = await page.locator('.stocks-table:first-child tbody tr').evaluateAll(rows =>
+      rows.every(row => {
+        const [ticker, , weight] = row.cells;
+        const range = document.createRange();
+        range.selectNodeContents(weight);
+        return range.getClientRects().length === 1 &&
+          ticker.getBoundingClientRect().right < range.getBoundingClientRect().left;
+      }));
+    expect(fits, width + 'px with ' + size + 'px text').toBe(true);
+    const labelsFit = await page.locator('.stock-pie').evaluate(chart => {
+      const box = chart.getBoundingClientRect();
+      const labels = Array.from(chart.querySelectorAll('text'), el => el.getBoundingClientRect());
+      return labels.every(a => a.left >= box.left && a.right <= box.right &&
+        a.top >= box.top && a.bottom <= box.bottom &&
+        labels.every(b => a === b || a.right <= b.left || b.right <= a.left ||
+          a.top >= b.bottom || b.top >= a.bottom));
+    });
+    expect(labelsFit, 'pie labels at ' + width + 'px with ' + size + 'px text').toBe(true);
   }
 });
 
@@ -96,7 +122,7 @@ test('keyboard users can skip the header and keep focus as navigation collapses'
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await page.setViewportSize(desktop);
   await expect(now).toBeVisible();
-  await expect(page.locator('.visible-links a')).toHaveCount(5);
+  await expect(page.locator('.visible-links a')).toHaveCount(6);
 
   await page.getByRole('link', { name: 'Back to top' }).focus();
   await page.keyboard.press('Enter');
@@ -215,11 +241,36 @@ test.describe('without JavaScript', () => {
   test('navigation and contact links are available', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('button')).toHaveCount(0);
-    await expect(page.locator('#site-nav a:visible')).toHaveCount(5);
+    await expect(page.locator('#site-nav a:visible')).toHaveCount(6);
     await expect(page.getByRole('link', { name: 'Email' })).toBeVisible();
     await page.getByRole('link', { name: 'Projects', exact: true }).click();
     await expect(page.locator('h1')).toHaveText('Projects');
     await page.getByRole('link', { name: 'Back to top' }).click();
     await expect(page).toHaveURL(/#top$/);
+  });
+
+  test('the stock table and pie share a complete allocation', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Stocks', exact: true }).click();
+    await expect(page.locator('#site-nav [aria-current="page"]')).toHaveText('Stocks');
+    const table = page.getByRole('table', { name: 'Stocks by portfolio weight' });
+    await expect(table.getByRole('columnheader')).toHaveText(['Ticker', 'Company', 'Weight']);
+    const rows = table.locator('tbody tr');
+    const chart = page.getByRole('img', { name: /Pie chart/ });
+    await expect(chart).toBeVisible();
+    await expect(chart.locator('g')).toHaveCount(await rows.count());
+    const weights = [];
+    for (const [i, row] of (await rows.all()).entries()) {
+      const ticker = await row.getByRole('rowheader').innerText();
+      const [company, weight] = await row.getByRole('cell').allTextContents();
+      expect(company).toBeTruthy();
+      expect(weight).toMatch(/^\d+\.\d{2}%$/);
+      weights.push(parseFloat(weight));
+      const slice = chart.locator('g').nth(i);
+      await expect(slice).toContainText(ticker);
+      await expect(slice).toContainText(weight);
+    }
+    expect(weights).toEqual([...weights].sort((a, b) => b - a));
+    expect(Math.abs(weights.reduce((a, b) => a + b, 0) - 100)).toBeLessThanOrEqual(weights.length * 0.005);
   });
 });
