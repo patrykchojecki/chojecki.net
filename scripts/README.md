@@ -55,7 +55,9 @@ The Worker deploys separately from Pages. From the repository root, use `npx wra
 
 New holdings use their ticker’s initial until a company mark is available. To add one, put a symbol with the ticker as its ID in the [local SVG sprite](../images/stock-marks.svg) and set its color under `marks` in [the page front matter](../_pages/stocks.html). The same color follows the holding from the table to the pie as rankings change. The bars compare each weight with the largest position. The pie shows each weight as a share of the whole.
 
-For annual performance, add a numeric `portfolio` return in percentage points to the appropriate year in [the page front matter](../_pages/stocks.html). The comparison appears only for completed rows. Update both benchmarks and the source link when adding years from a newer [Berkshire Hathaway annual report](https://www.berkshirehathaway.com/2025ar/2025ar.pdf#page=24).
+Annual returns are separate from the monthly holdings refresh. In [the page front matter](../_pages/stocks.html), set each `portfolio` value to a number in percentage points. Use `null` for an unpublished return and `0` for a flat year. The table shows every year and draws bars only for reported returns.
+
+Use the USD annual returns for Berkshire Hathaway Class A and the S&P 500 Total Return index in [Morningstar’s performance report](https://lt.morningstar.com/1c6qh1t6k9/stockreport/default.aspx?ClientFund=0&CurrencyId=USD&Id=0P0000063T&SecurityToken=0P0000063T%5D3%5D0%5DE0EXG%24XNYS&tab=1). For a partial year, use the YTD column under Trailing Returns for both benchmarks, set `through` to that closing date, and only add a portfolio return covering the same period. Remove `through` when replacing the row with full-year results.
 
 ## Xbox activity
 

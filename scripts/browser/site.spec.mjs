@@ -301,4 +301,28 @@ test.describe('without JavaScript', () => {
       await expect(page.locator('.stock-allocation strong')).toHaveText(combined.toFixed(2) + '%');
     }
   });
+
+  test('annual returns keep the benchmarks visible while portfolio values are pending', async ({ page }) => {
+    await page.goto('/stocks/#annual-returns');
+    const table = page.getByRole('table', { name: 'Annual returns' });
+    await expect(table.getByRole('columnheader')).toHaveText(['Year', 'Portfolio', 'S&P 500', 'BRK.A']);
+    const rows = table.locator('tbody tr');
+    const cutoff = page.locator('#returns-note time');
+    const date = await cutoff.count() ? await cutoff.getAttribute('datetime') : null;
+    await expect(table.getByRole('rowheader')).toHaveText(['2023', '2024', '2025', date ? '2026 YTD' : '2026']);
+    if (date) expect(date).toMatch(/^2026-\d\d-\d\d$/);
+
+    const benchmarks = [['+26.29%', '+15.77%'], ['+25.02%', '+25.49%'], ['+17.88%', '+10.85%']];
+    if (date === '2026-12-18') benchmarks.push(['+7.87%', '+14.37%']);
+    for (const [i, row] of (await rows.all()).entries()) {
+      const cells = row.getByRole('cell');
+      const missing = await cells.first().locator('.returns-missing').count();
+      if (missing) await expect(cells.first()).toHaveAccessibleName('Not yet reported');
+      await expect(row.locator('.returns-plot span')).toHaveCount(3 - missing);
+      if (benchmarks[i]) {
+        await expect(cells.nth(1)).toHaveAccessibleName(benchmarks[i][0]);
+        await expect(cells.nth(2)).toHaveAccessibleName(benchmarks[i][1]);
+      }
+    }
+  });
 });

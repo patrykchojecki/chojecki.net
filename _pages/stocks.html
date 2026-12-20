@@ -21,14 +21,17 @@ marks:
   NVO:   "#5094ac"
   UBS:   "#a74b69"
 
-# Add a numeric portfolio field to a year to show it in the comparison.
-# Benchmarks from Berkshire Hathaway's 2025 annual report, page 20.
+# Returns in percentage points. Keep missing values null and remove
+# "through" once the entire row covers the completed calendar year.
+series:
+  - { key: portfolio, label: Portfolio, color: "#de7536" }
+  - { key: sp500, label: "S&P 500", color: "#379386" }
+  - { key: brk_a, label: BRK.A, color: "#304f76" }
 performance:
-  - { year: 2025, sp500: 17.9, brk_a: 10.9 }
-  - { year: 2024, sp500: 25.0, brk_a: 25.5 }
-  - { year: 2023, sp500: 26.3, brk_a: 15.8 }
-  - { year: 2022, sp500: -18.1, brk_a: 4.0 }
-  - { year: 2021, sp500: 28.7, brk_a: 29.6 }
+  - { year: 2023, portfolio: null, sp500: 26.29, brk_a: 15.77 }
+  - { year: 2024, portfolio: null, sp500: 25.02, brk_a: 25.49 }
+  - { year: 2025, portfolio: null, sp500: 17.88, brk_a: 10.85 }
+  - { year: 2026, portfolio: null, sp500: 7.87, brk_a: 14.37, through: "2026-12-18" }
 ---
 
 {% assign chart = site.data.stocks.holdings | stock_chart: page.marks %}
@@ -78,29 +81,51 @@ performance:
     {% include stock-pie.html chart=chart symbols=symbols %}
   </section>
 
-  {% assign history = page.performance | where_exp: "row", "row.portfolio != nil" %}
-  {% if history.size > 0 %}
+  <section class="stock-performance" aria-labelledby="annual-returns">
     <h2 id="annual-returns">Annual returns</h2>
-    <table class="stocks-table stocks-returns" aria-labelledby="annual-returns">
+    <p>My benchmarks are the S&amp;P 500 with dividends reinvested and Berkshire Hathaway’s Class A shares (BRK.A).</p>
+    {% assign history = page.performance | stock_returns: page.series %}
+    <table class="stocks-table stocks-returns" aria-labelledby="annual-returns" aria-describedby="returns-note" style="--zero: {{ history.zero }}">
       <thead>
         <tr>
           <th scope="col">Year</th>
-          <th scope="col">Portfolio</th>
-          <th scope="col">S&amp;P 500</th>
-          <th scope="col">BRK.A</th>
+          {% for series in page.series %}
+            <th scope="col" style="--series: {{ series.color }}">{{ series.label | escape }}</th>
+          {% endfor %}
         </tr>
       </thead>
       <tbody>
-        {% for row in history %}
+        {% for row in history.rows %}
           <tr>
-            <th scope="row">{{ row.year }}</th>
-            <td>{{ row.portfolio }}%</td>
-            <td>{{ row.sp500 }}%</td>
-            <td>{{ row.brk_a }}%</td>
+            <th scope="row">
+              {{ row.year }}{% if row.through %} <small>YTD</small>{% endif %}
+              <span class="returns-plot" aria-hidden="true">
+                {% for value in row.returns %}
+                  {% if value.formatted %}
+                    <span style="--series: {{ value.color }}; margin-left: {{ value.start }}; width: {{ value.length }}"></span>
+                  {% endif %}
+                {% endfor %}
+              </span>
+            </th>
+            {% for value in row.returns %}
+              <td>
+                <span class="returns-label" aria-hidden="true">{{ value.label | escape }}</span>
+                {% if value.formatted %}
+                  {{ value.formatted }}
+                {% else %}
+                  <span class="returns-missing" aria-hidden="true">—</span>
+                  <span class="visually-hidden">Not yet reported</span>
+                {% endif %}
+              </td>
+            {% endfor %}
           </tr>
         {% endfor %}
       </tbody>
     </table>
-    <p class="small">I compare my calendar-year returns with the S&amp;P 500 including dividends and Berkshire Hathaway’s Class A shares. Both benchmarks come from <a href="https://www.berkshirehathaway.com/2025ar/2025ar.pdf#page=24">Berkshire’s annual report</a>.</p>
-  {% endif %}
+    {% assign cutoff = history.rows.last.through %}
+    <p class="small" id="returns-note">
+      Benchmark returns from <a href="https://lt.morningstar.com/1c6qh1t6k9/stockreport/default.aspx?ClientFund=0&amp;CurrencyId=USD&amp;Id=0P0000063T&amp;SecurityToken=0P0000063T%5D3%5D0%5DE0EXG%24XNYS&amp;tab=1">Morningstar</a>{% if cutoff %} through <time datetime="{{ cutoff }}">{{ cutoff | date: "%-d %B %Y" }}</time>{% endif %}.
+      {% if history.missing %}A dash means I haven’t added a return yet.{% endif %}
+    </p>
+  </section>
 </div>

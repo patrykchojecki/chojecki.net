@@ -8,9 +8,32 @@ Jekyll::Hooks.register :site, :post_read do |site|
   page.data["last_modified_at"] = site.data.fetch("stocks").fetch("updated") if page
 end
 
-# Generate the table and labeled SVG together, including for readers without JS.
+# Build both portfolio charts with the same data as their accessible tables.
 module StockChart
   RADIUS = 178
+
+  # One scale across all years and series, with a shared zero for losses.
+  # Nil is unpublished. An actual zero still gets a percentage in the table.
+  def stock_returns(years, series)
+    keys = series.map { |s| s.fetch("key") }
+    values = years.flat_map { |year| year.values_at(*keys) }
+    low, high = (values.compact + [0]).minmax
+    scale = high == low ? 0 : 100.0 / (high - low)
+    rows = years.map do |year|
+      returns = series.map do |item|
+        value = year[item["key"]]
+        next item if value.nil?
+
+        item.merge(
+          "formatted" => format(value.zero? ? "%.2f%%" : "%+.2f%%", value).tr("-", "−"),
+          "start" => format("%.4f%%", ([value, 0].min - low) * scale),
+          "length" => format("%.4f%%", value.abs * scale)
+        )
+      end
+      year.merge("returns" => returns)
+    end
+    { "rows" => rows, "zero" => format("%.4f%%", -low * scale), "missing" => values.include?(nil) }
+  end
 
   def stock_chart(holdings, marks)
     total = holdings.sum { |stock| stock.fetch("weight") }
