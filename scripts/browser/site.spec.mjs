@@ -213,6 +213,58 @@ test('Follow keeps its expanded colors under the pointer and closes with Escape'
 test.describe('phone', () => {
   test.use({ viewport: phone, hasTouch: true, isMobile: true });
 
+  test('the whole allocation pie fits after turning a phone sideways', async ({ page }) => {
+    await page.goto('/stocks/');
+    await page.setViewportSize({ width: phone.height, height: phone.width });
+    const pie = page.locator('.stock-pie');
+    await pie.scrollIntoViewIfNeeded();
+    await expect(pie).toBeInViewport({ ratio: 0.99 });
+  });
+
+  test('stock charts release the highlight after a touch or scroll', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'More pages' }).tap();
+    await page.getByRole('link', { name: 'Stocks', exact: true }).tap();
+    await page.getByRole('link', { name: 'Allocation' }).tap();
+    const pie = page.locator('.stock-pie');
+    await expect(pie).toBeInViewport();
+    const selectable = locator => locator.evaluate(el => {
+      const style = getComputedStyle(el);
+      return (style.webkitUserSelect || style.userSelect) !== 'none';
+    });
+    expect(await selectable(pie)).toBe(false);
+    expect(await selectable(page.locator('.stock-holdings td').first())).toBe(true);
+    const label = pie.locator('g').last().locator('text');
+    await label.scrollIntoViewIfNeeded();
+    // Both lines should hit the same larger target, including on iOS where
+    // selectable SVG text can open a menu on top of the smallest slices.
+    const labelHits = await label.locator('tspan').evaluateAll(lines => lines.map(line => {
+      const { x, y, width, height } = line.getBoundingClientRect();
+      const target = document.elementFromPoint(x + width / 2, y + height / 2);
+      return target === line.closest('g').querySelector('rect');
+    }));
+    expect(labelHits).toEqual([true, true]);
+    const touch = { pointerType: 'touch', pointerId: 1, isPrimary: true };
+    const hit = pie.locator('g').last().locator('rect');
+    const first = pie.locator('.stock-pie__slice').first();
+    await hit.dispatchEvent('pointerdown', touch);
+    if (await pie.locator('g').count() > 1) await expect(first).not.toHaveCSS('opacity', '1');
+    await hit.dispatchEvent('pointercancel', touch);
+    await expect(first).toHaveCSS('opacity', '1');
+
+    await page.getByRole('link', { name: 'Annual returns' }).tap();
+    const bar = page.locator('.returns-plot .return-sp500').first();
+    const other = page.locator('.returns-plot .return-brk_a').first();
+    await expect(bar).toBeInViewport();
+    expect(await selectable(page.locator('.stocks-returns thead'))).toBe(false);
+    expect(await selectable(page.locator('.stocks-returns td').last())).toBe(true);
+    await bar.dispatchEvent('pointerdown', touch);
+    await expect(other).not.toHaveCSS('opacity', '1');
+    await bar.dispatchEvent('pointerup', touch);
+    await expect(other).toHaveCSS('opacity', '1');
+  });
+
   test('project images load as they scroll into view', async ({ page }) => {
     await page.goto('/projects/');
     const artwork = page.locator('.project-card__media img');

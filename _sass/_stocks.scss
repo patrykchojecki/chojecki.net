@@ -247,13 +247,23 @@ $series: () !default;
   }
 }
 
+// Keep Safari's selection menu off both charts. The names and percentages
+// in the table bodies remain selectable for copying.
+.stock-pie, .stocks-returns thead {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .stock-pie {
+  // Fit the labels together in landscape, even with Safari's toolbars open.
+  --pie-limit: clamp(24rem, 128svh, 44rem);
   display: block;
   width: 100%;
-  max-width: 44rem;
+  max-width: var(--pie-limit);
   margin-inline: auto;
-  // Counteract the scaling of the SVG viewBox at narrow widths.
-  font-size: clamp(1rem, 3rem - 5cqi, 28px);
+  // Compensate for SVG text scaling when either dimension limits the pie.
+  font-size: clamp(1rem, 3rem - min(100cqi, var(--pie-limit)) * 0.05, 28px);
 
   g {
     fill: var(--paint);
@@ -271,7 +281,8 @@ $series: () !default;
     fill: currentColor;
     font-weight: 700;
     letter-spacing: -0.01em;
-    user-select: none;
+    // Let the entire label use its larger transparent hit area.
+    pointer-events: none;
   }
 
   &__slice {
@@ -392,19 +403,19 @@ $series: () !default;
 // A press gives the same temporary emphasis on touch without a sticky hover.
 @mixin highlight-charts($state) {
   @for $i from 1 through $holding-count {
-    .stocks:has(.holding-#{$i}:#{$state}) .holding-#{$i} {
+    .stocks:has(.holding-#{$i}#{$state}) .holding-#{$i} {
       --highlight: 1;
     }
   }
 
-  .stocks:has(.stock-holdings tbody tr:#{$state}, .stock-pie g:#{$state}) {
+  .stocks:has(.stock-holdings tbody tr#{$state}, .stock-pie g#{$state}) {
     .stock-pie__slice, .stock-pie use {
       opacity: var(--highlight, 0.45);
     }
   }
 
   @each $key in $series {
-    .stocks-returns:has(.return-#{$key}:#{$state}) {
+    .stocks-returns:has(.return-#{$key}#{$state}) {
       .returns-plot span:not(.return-#{$key}) { opacity: 0.4; }
       tr.return-#{$key} { background-color: color-mix(in srgb, var(--series) 8%, transparent); }
     }
@@ -412,12 +423,10 @@ $series: () !default;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  @include highlight-charts(hover);
+  @include highlight-charts(":hover");
 }
 
-@media (hover: none), (pointer: coarse) {
-  @include highlight-charts(active);
-}
+@include highlight-charts(".is-pressed");
 
 .stock-holdings tbody tr {
   background-color: color-mix(in srgb, var(--paint) calc(7% * var(--highlight, 0)), transparent);

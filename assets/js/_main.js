@@ -190,6 +190,27 @@
   const nav = document.getElementById('site-nav');
   if (nav) initNav(nav);
 
+  // Mobile Safari can leave :active on SVG labels after a long press.
+  // Follow the touch without interfering with scrolling or pinch zoom.
+  const stocks = document.querySelector('.stocks');
+  if (stocks) {
+    let pressed;
+    function release() {
+      if (pressed) pressed.classList.remove('is-pressed');
+      pressed = null;
+    }
+
+    stocks.addEventListener('pointerdown', event => {
+      release();
+      if (!event.isPrimary || event.pointerType === 'mouse') return;
+      pressed = event.target.closest('.stock-pie g, .stocks-table tbody tr, .returns-plot span');
+      if (pressed) pressed.classList.add('is-pressed');
+    });
+    stocks.addEventListener('pointerup', release);
+    stocks.addEventListener('pointercancel', release);
+    stocks.addEventListener('pointerleave', release);
+  }
+
   const follow = document.querySelector('.author__urls-wrapper button');
   if (follow) {
     const close = initDisclosure(follow);
