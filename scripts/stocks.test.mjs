@@ -1,63 +1,41 @@
 import assert from 'node:assert/strict';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import test from 'node:test';
 import { allocationLayout } from './stocks/allocation.mjs';
-import worker, { stockWeights } from './stocks/worker.mjs';
+import { workerUrl } from './stocks/snapshot.mjs';
+import worker from './stocks/worker.mjs';
 
-function portfolio(...rows) {
-  return {
-    cols: [
-      { id: 'B', label: 'TICKER' }, { id: 'C', label: 'INSTRUMENT' }, { id: 'J', label: 'WEIGHT' },
-    ],
-    rows: rows.map(row => ({ c: row.map(v => ({ v })) })),
+// Workers exposes timingSafeEqual on SubtleCrypto. Use Node's equivalent locally.
+crypto.subtle.timingSafeEqual ??= timingSafeEqual;
+const digest = value => createHash('sha256').update(value).digest('hex');
+const read = randomBytes(32).toString('hex');
+const write = randomBytes(48).toString('hex');
+const previous = { updated: '2026-12-01', holdings: [{ ticker: 'NET', company: 'Cloudflare', weight: 100 }] };
+const upload = { date: '2027-01-01', weights: [['AMZN', 70.1], ['AAPL', 29.9]] };
+const next = { updated: upload.date, holdings: [
+  { ticker: 'AMZN', company: 'Amazon', weight: 70.1 },
+  { ticker: 'AAPL', company: 'Apple', weight: 29.9 },
+] };
+const scheduledTime = Date.UTC(2027, 0, 1, 2);
+
+function setup(t, at = scheduledTime) {
+  t.mock.method(Date, 'now', () => at);
+  t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected outbound request'); });
+  const kv = new Map([['stocks.json', JSON.stringify(previous)]]);
+  const env = {
+    READ_TOKEN_SHA256: digest(read), PUBLISH_TOKEN_SHA256: digest(write),
+    STOCKS: { get: t.mock.fn(key => kv.get(key)), put: t.mock.fn((key, value) => kv.set(key, value)) },
   };
+  const send = (path, token, body, options = {}) => {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    return worker.fetch(new Request(new URL(path, workerUrl), {
+      headers, method: body === undefined ? 'GET' : 'POST',
+      body: typeof body === 'string' ? body : JSON.stringify(body), ...options,
+    }), env);
+  };
+  return { kv, env, send };
 }
-
-test('only stock weights contribute to the denominator, before rounding', async () => {
-  const result = await stockWeights(portfolio(
-    ['EX:INDEX', 'Example UCITS ETF', 0.5],
-    ['USD', 'Cash balance', 0.1],
-    ['NET', 'Cloudflare', 0.12],
-    ['AAPL', 'Apple', 0.28],
-    ['AMZN', 'Amazon', 0],
-  ));
-  assert.deepEqual(result, [
-    { ticker: 'AAPL', company: 'Apple', weight: 70 },
-    { ticker: 'NET', company: 'Cloudflare', weight: 30 },
-  ]);
-});
-
-test('rounding to hundredths preserves exactly 100 percent', async () => {
-  const result = await stockWeights(portfolio(
-    ['AAPL', 'Apple', 1 / 3], ['NET', 'Cloudflare', 1 / 3], ['AMZN', 'Amazon', 1 / 3],
-  ));
-  assert.deepEqual(result.map(s => s.weight), [33.34, 33.33, 33.33]);
-});
-
-test('new listings use directory names and exclude ETFs even without ETF in the name', async () => {
-  let queries = 0;
-  const result = await stockWeights(portfolio(
-    ['QQQ', 'Example Trust', 0.75], ['MSFT', 'Untrusted sheet text', 0.25],
-  ), async url => {
-    queries++;
-    assert.equal(url, 'https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt');
-    return new Response('Y|QQQ|Example Trust|Q|G|Y|100|N|N\nY|MSFT|Microsoft Corporation - Common Stock|Q|Q|N|40|N|N');
-  });
-  assert.equal(queries, 1);
-  assert.deepEqual(result, [{ ticker: 'MSFT', company: 'Microsoft Corporation', weight: 100 }]);
-});
-
-test('unexpected columns, incomplete data and unknown instruments fail closed', async () => {
-  for (const table of [
-    { cols: [] },
-    portfolio(['NET', 'Cloudflare', null]),
-    portfolio(['NET', 'Cloudflare', 0.8]),
-    portfolio(['NET', 'Cloudflare', 0.5], ['NET', 'Cloudflare', 0.5]),
-    portfolio(['EX:INDEX', 'Example ETF', 1]),
-    portfolio(['UNKNOWN', 'Unknown', 1]),
-  ]) {
-    await assert.rejects(stockWeights(table, async () => new Response('')));
-  }
-});
 
 test('allocation pins stay on their own wedges and labels stay in order as weights change', () => {
   for (const weights of [
@@ -83,59 +61,107 @@ test('allocation pins stay on their own wedges and labels stay in order as weigh
   }
 });
 
-test('reading an older snapshot adds its layout without refreshing the data or date', async () => {
-  const saved = { updated: '2026-12-01', holdings: [{ ticker: 'NET', company: 'Cloudflare', weight: 100 }] };
-  const request = new Request('https://example.org/stocks.json', { headers: { Authorization: 'Bearer test-only' } });
-  const response = await worker.fetch(request, {
-    READ_TOKEN: 'test-only', STOCKS: { get: () => JSON.stringify(saved) },
-  });
-  assert.deepEqual(await response.json(), { ...saved, allocation: allocationLayout([100]) });
+test('the build and publisher credentials cannot be swapped or used on other routes', async t => {
+  const { env, send } = setup(t);
+  for (const [path, token, body, options] of [
+    ['/stocks.json'], ['/stocks.json', write], ['/stocks.json', digest(read)], ['/stocks.json', 'bad'],
+    ['/stocks.json?debug', read], ['https://other.invalid/stocks.json', read], ['/stocks.json', read, {}],
+    ['/validate', read, upload], ['/publish', read, upload], ['/publish', digest(write), upload],
+    ['/publish', write], ['/publish', null, upload], ['/stocks.json', read, undefined, { method: 'OPTIONS' }],
+  ]) {
+    const response = await send(path, token, body, options);
+    assert.equal(response.status, 404);
+    assert.equal(await response.text(), '');
+    assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
+    assert.equal(response.headers.has('access-control-allow-origin'), false);
+  }
+  delete env.READ_TOKEN_SHA256;
+  delete env.PUBLISH_TOKEN_SHA256;
+  assert.equal((await send('/stocks.json', read)).status, 404);
+  assert.equal((await send('/publish', write, upload)).status, 404);
+  assert.equal(env.STOCKS.get.mock.callCount(), 0);
+  assert.equal(env.STOCKS.put.mock.callCount(), 0);
+  assert.equal(fetch.mock.callCount(), 0);
 });
 
-test('the monthly job replaces holdings and their layout together and only the build may read them', async t => {
-  const table = portfolio(['NET', 'Cloudflare', 1]);
-  const kv = new Map();
-  const env = {
-    SHEET_ID: 'test-source',
-    READ_TOKEN: 'test-only',
-    STOCKS: { get: key => kv.get(key), put: (key, value) => kv.set(key, value) },
-  };
-  const url = 'https://example.org/stocks.json';
-  const upstream = t.mock.method(globalThis, 'fetch', async url => {
-    assert.equal(url.searchParams.get('sheet'), 'Portfolio');
-    assert.equal(url.searchParams.get('tq'), 'select B, C, J where B is not null');
-    return new Response('google.visualization.Query.setResponse(' + JSON.stringify({ table }) + ');');
-  });
-  assert.equal((await worker.fetch(new Request(url), env)).status, 404);
-  assert.equal(upstream.mock.callCount(), 0);
-  await worker.scheduled({ scheduledTime: Date.UTC(2026, 11, 1) }, env);
-  const read = () => worker.fetch(new Request(url, { headers: { Authorization: 'Bearer test-only' } }), env);
-  const response = await read();
-  assert.equal(upstream.mock.callCount(), 1);
-  assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
-  assert.deepEqual(await response.json(), {
-    updated: '2026-12-01',
-    holdings: [{ ticker: 'NET', company: 'Cloudflare', weight: 100 }],
-    allocation: allocationLayout([100]),
-  });
+test('a publisher can test privately on any day but only stage on the first UTC day', async t => {
+  const { kv, env, send } = setup(t, Date.UTC(2027, 0, 2));
+  const packet = { ...upload, date: '2027-01-02' };
+  const check = await send('/validate', write, packet);
+  assert.equal(check.status, 204);
+  assert.equal(await check.text(), '');
+  assert.equal((await send('/publish', write, packet)).status, 404);
+  assert.equal(env.STOCKS.put.mock.callCount(), 0);
+  assert.equal(kv.size, 1);
+});
 
-  table.rows = portfolio(
-    ['NET', 'Cloudflare', 0], ['AAPL', 'Apple', 0.12], ['AMZN', 'Amazon', 0.28], ['INDEX', 'ETF', 0.6],
-  ).rows;
-  await worker.scheduled({ scheduledTime: Date.UTC(2027, 0, 1) }, env);
-  const saved = JSON.parse(kv.get('stocks.json'));
-  assert.deepEqual(saved, {
-    updated: '2027-01-01',
-    holdings: [
-      { ticker: 'AMZN', company: 'Amazon', weight: 70 },
-      { ticker: 'AAPL', company: 'Apple', weight: 30 },
-    ],
-    allocation: allocationLayout([70, 30]),
-  });
-  assert.deepEqual(await (await read()).json(), saved);
+test('only the current UTC export reaches the scheduled snapshot and monthly retries are idempotent', async t => {
+  const { kv, env, send } = setup(t);
+  assert.equal((await send('/publish', write, upload)).status, 204);
+  assert.deepEqual(JSON.parse(kv.get('next-stocks.json')), next);
+  assert.equal(env.STOCKS.put.mock.calls[0].arguments[2].expirationTtl, 86400);
+  assert.deepEqual(await (await send('/stocks.json', read)).json(), { ...previous, allocation: allocationLayout([100]) });
+  await worker.scheduled({ scheduledTime }, env);
+  const saved = await send('/stocks.json', read);
+  assert.equal(saved.headers.get('cache-control'), 'private, no-store');
+  assert.deepEqual(await saved.json(), { ...next, allocation: allocationLayout([70.1, 29.9]) });
+  assert.equal(fetch.mock.callCount(), 0);
+  kv.delete('next-stocks.json');
+  await worker.scheduled({ scheduledTime: scheduledTime + 21600000 }, env);
+  assert.equal(env.STOCKS.put.mock.callCount(), 2);
+});
 
-  table.rows = [];
-  t.mock.method(globalThis, 'setTimeout', fn => fn());
-  await assert.rejects(worker.scheduled({ scheduledTime: Date.UTC(2027, 1, 1) }, env), /Retained/);
-  assert.deepEqual(JSON.parse(kv.get('stocks.json')), saved);
+test('uploads reject malformed, oversized, stale, duplicate and private data without echoing it', async t => {
+  const { send, env } = setup(t);
+  for (const bad of [
+    null, '{', ' '.repeat(4100), { ...upload, date: '2026-12-01' }, { ...upload, shares: 11 },
+    { date: upload.date, weights: [['NET', 100, 'private']] },
+    ...[[], [['NET', 60], ['NET', 40]], [['NET', 99.9]], [['NET', '100']], [['NET', 101], ['V', -1]],
+      [['NET', 90.01], ['V', 9.99]], [['<script>', 100]], [['AAPL', 0], ['NET', 100]]]
+      .map(weights => ({ date: upload.date, weights })),
+  ]) {
+    const response = await send('/publish', write, bad);
+    assert.equal(response.status, 400);
+    assert.equal(await response.text(), '');
+  }
+  assert.equal((await send('/publish', write, upload, {
+    headers: { authorization: 'Bearer ' + write, 'content-type': 'text/plain' },
+  })).status, 400);
+  assert.equal(env.STOCKS.put.mock.callCount(), 0);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('new stock names come from a fixed public listing directory with no forwarded data', async t => {
+  const { kv, send } = setup(t);
+  fetch.mock.mockImplementation(async (url, options) => {
+    assert.equal(url, 'https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt');
+    assert.equal(options.headers, undefined);
+    assert.equal(options.redirect, 'error');
+    return new Response('Y|QQQ|Example Trust|Q|G|Y|100|N|N\nY|MSFT|Microsoft Corporation - Common Stock|Q|Q|N|40|N|N');
+  });
+  for (const ticker of ['QQQ', 'FAKE', 'MSFT']) {
+    const response = await send('/publish', write, { date: upload.date, weights: [[ticker, 100]] });
+    assert.equal(response.status, ticker === 'MSFT' ? 204 : 503);
+  }
+  assert.deepEqual(JSON.parse(kv.get('next-stocks.json')).holdings, [
+    { ticker: 'MSFT', company: 'Microsoft Corporation', weight: 100 },
+  ]);
+});
+
+test('missing, corrupt or stale submissions leave the last snapshot untouched', async t => {
+  const { kv, env, send } = setup(t);
+  for (const entry of [undefined, 'not json', JSON.stringify(previous), JSON.stringify({ ...next, private: true })]) {
+    kv.set('next-stocks.json', entry);
+    await assert.rejects(worker.scheduled({ scheduledTime }, env), /Retained the previous/);
+    assert.deepEqual(JSON.parse(kv.get('stocks.json')), previous);
+  }
+  for (const bad of [null, { ...previous, private: true },
+    { ...previous, holdings: [{ ...previous.holdings[0], cost: 99 }] }]) {
+    kv.set('stocks.json', JSON.stringify(bad));
+    const response = await send('/stocks.json', read);
+    assert.equal(response.status, 503);
+    assert.equal(await response.text(), '');
+  }
+  assert.equal(env.STOCKS.put.mock.callCount(), 0);
+  assert.equal(fetch.mock.callCount(), 0);
 });
