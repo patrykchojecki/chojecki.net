@@ -1,5 +1,5 @@
-{% assign history = page.performance | stock_returns: page.series %}
-<table class="stocks-table stocks-returns" aria-labelledby="annual-returns" aria-describedby="returns-note">
+{% assign history = page.performance | stock_returns: page.series, include.cumulative %}
+<table class="stocks-table stocks-returns{% if include.cumulative %} stocks-cumulative{% endif %}" aria-labelledby="{{ include.heading }}" aria-describedby="returns-note">
   <thead>
     <tr>
       <th scope="col">
@@ -12,13 +12,26 @@
       </th>
       {% for row in history.rows %}
         <th scope="col">
-          <span class="returns-plot" aria-hidden="true">
-            {% for value in row.returns %}
-              {% if value.formatted %}
-                <span class="return-{{ value.key }}{% if value.negative %} loss{% endif %}" style="--series: {{ value.color }}; bottom: {{ value.start }}; height: {{ value.length }}"></span>
-              {% endif %}
-            {% endfor %}
-          </span>
+          {% if include.cumulative %}
+            <svg class="returns-plot returns-growth" width="100%" aria-hidden="true">
+              {% for value in row.returns %}
+                {% if value.formatted %}
+                  <g class="return-{{ value.key }}" style="--series: {{ value.color }}">
+                    <line y1="{{ value.from }}" x2="100%" y2="{{ value.to }}" />
+                    <circle cx="100%" cy="{{ value.to }}" r="3" />
+                  </g>
+                {% endif %}
+              {% endfor %}
+            </svg>
+          {% else %}
+            <span class="returns-plot" aria-hidden="true">
+              {% for value in row.returns %}
+                {% if value.formatted %}
+                  <span class="return-{{ value.key }}{% if value.negative %} loss{% endif %}" style="--series: {{ value.color }}; bottom: {{ value.start }}; height: {{ value.length }}"></span>
+                {% endif %}
+              {% endfor %}
+            </span>
+          {% endif %}
           {{ row.year }}{% if row.through %} <small>YTD</small>{% endif %}
         </th>
       {% endfor %}
@@ -27,7 +40,7 @@
   <tbody>
     {% for series in page.series %}
       {% assign index = forloop.index0 %}
-      {% assign reported = page.performance | map: series.key | compact %}
+      {% assign reported = history.rows | map: series.key | compact %}
       <tr class="{% if reported.size > 0 %}return-{{ series.key }}{% else %}returns-pending{% endif %}" style="--series: {{ series.color }}">
         <th scope="row">{{ series.label | escape }}</th>
         {% for row in history.rows %}
@@ -46,8 +59,4 @@
     {% endfor %}
   </tbody>
 </table>
-{% assign cutoff = history.rows.last.through %}
-<p class="small" id="returns-note">
-  {% if history.missing %}A dash means I haven’t reported a return yet.<br>{% endif %}
-  Benchmark data from <a href="https://lt.morningstar.com/1c6qh1t6k9/stockreport/default.aspx?ClientFund=0&amp;CurrencyId=USD&amp;Id=0P0000063T&amp;SecurityToken=0P0000063T%5D3%5D0%5DE0EXG%24XNYS&amp;tab=1">Morningstar</a>{% if cutoff %} through <time datetime="{{ cutoff }}">{{ cutoff | date: "%-d %B %Y" }}</time>{% endif %}.
-</p>
+{% if history.missing %}<p class="small">A dash means a return is missing for this period.</p>{% endif %}

@@ -8,14 +8,15 @@ Jekyll::Hooks.register :site, :post_read do |site|
   page.data["last_modified_at"] = site.data.fetch("stocks").fetch("updated") if page
 end
 
-# Build both portfolio charts with the same data as their accessible tables.
+# Build the portfolio charts with the same data as their accessible tables.
 module StockChart
   RADIUS = 178
 
   # The columns and the table share the same order, values and sign convention.
   # Nil is unpublished. An actual zero still gets a percentage in the table.
-  def stock_returns(years, series)
+  def stock_returns(years, series, cumulative = false)
     keys = series.map { |s| s.fetch("key") }
+    years = compound_returns(years, keys) if cumulative
     values = years.flat_map { |year| year.values_at(*keys) }
     low, high, step = return_scale(values.compact)
     scale = 100.0 / (high - low)
@@ -23,24 +24,28 @@ module StockChart
     ticks = low.step(high, step).map do |tick|
       { "label" => format("%g%%", tick).tr("-", "−"), "position" => position.call(tick), "zero" => tick.zero? }
     end
-    rows = years.map do |year|
+    rows = years.each_with_index.map do |year, index|
       returns = series.map do |item|
-        value = year[item["key"]]
+        key = item.fetch("key")
+        value = year[key]
         next item if value.nil?
 
-        item.merge(
-          "formatted" => format(value.zero? ? "%.2f%%" : "%+.2f%%", value).tr("-", "−"),
-          "start" => position.call([value, 0].min),
-          "length" => format("%.4f%%", value.abs * scale),
-          "negative" => value.negative?
-        )
+        decimals = cumulative ? 2 : item.fetch("annual_decimals", 2)
+        label = format(value.zero? ? "%.*f%%" : "%+.*f%%", decimals, value).tr("-", "−")
+        if cumulative
+          previous = index.zero? ? 0 : years[index - 1][key]
+          item.merge("formatted" => label, "from" => position.call(previous), "to" => position.call(value))
+        else
+          item.merge("formatted" => label, "start" => position.call([value, 0].min),
+                     "length" => format("%.4f%%", value.abs * scale), "negative" => value.negative?)
+        end
       end
       year.merge("returns" => returns)
     end
     { "rows" => rows, "ticks" => ticks, "missing" => values.include?(nil) }
   end
 
-  def stock_chart(holdings, marks)
+  def stock_chart(holdings, companies)
     total = holdings.sum { |stock| stock.fetch("weight") }
     unless (total - 100).abs < 0.001 && holdings.all? { |s| s["weight"].positive? }
       raise Jekyll::Errors::FatalException, "Stock weights must be positive and total 100%"
@@ -49,10 +54,12 @@ module StockChart
     ranked = holdings.sort_by { |stock| -stock["weight"] }
     stocks = ranked.map do |stock|
       ticker, weight = stock.values_at("ticker", "weight")
-      color = marks[ticker]
+      company = companies.fetch(ticker, {})
+      color = company["color"]
       # Newly listed companies get a consistent color and an initial until
       # their logo is available. The horizontal bars all share one scale.
       stock.merge(
+        "company" => company.fetch("name", stock["company"]),
         "color" => color || "hsl(#{Zlib.crc32(ticker) % 360} 38% 48%)",
         "mark" => color && ticker,
         "percentage" => format("%.2f%%", weight),
@@ -89,7 +96,7 @@ module StockChart
                         "#{side * 192} #{y} #{side * 211} #{y}"
       end
     end
-    leaders = stocks.first(3)
+    leaders = ranked.first(3)
     { "holdings" => stocks, "radius" => RADIUS,
       "top_three" => format("%.2f%%", leaders.sum { |s| s["weight"] }),
       "leaders" => leaders.map { |s| s["company"].sub(/ \(Class [A-Z]\)\z/, "") },
@@ -97,6 +104,24 @@ module StockChart
   end
 
   private
+
+  # Carry the exact growth factor forward. A missing year breaks the chain
+  # for that series only, so no later total silently skips a period.
+  def compound_returns(years, keys)
+    totals = years.map(&:dup)
+    keys.each do |key|
+      growth = 1
+      totals.each do |year|
+        if growth && year[key]
+          growth *= 1 + Rational(year[key].to_s) / 100
+          year[key] = ((growth - 1) * 100).to_f
+        else
+          growth = year[key] = nil
+        end
+      end
+    end
+    totals
+  end
 
   # About four intervals on a 1/2/5 scale, always including the zero line.
   def return_scale(values)

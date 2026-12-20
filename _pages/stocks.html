@@ -1,46 +1,53 @@
 ---
 layout: archive
 title: "Stock Portfolio"
-description: "The stocks I own, how much of my portfolio each represents, and annual returns for the S&P 500 and Berkshire Hathaway."
+description: "The stocks I own, their portfolio weights, and how my annual and cumulative returns compare with the S&P 500 and Berkshire Hathaway."
 permalink: /stocks/
 author_profile: true
 
-# Match the company symbols in images/stock-marks.svg. Keep each color
-# with the company even when monthly rankings change.
-marks:
-  BRK.B: "#304f76"
-  NET:   "#dc6925"
-  AMZN:  "#e1a735"
-  AAPL:  "#7d8b9d"
-  V:     "#5c62a9"
-  AXP:   "#3286bf"
-  ANT:   "#c97158"
-  UBER:  "#424346"
-  NTDOY: "#d44e47"
-  NKE:   "#379386"
-  NVO:   "#5094ac"
-  UBS:   "#a74b69"
+# Match the symbols in images/stock-marks.svg. The monthly snapshot supplies
+# weights and shorter names for the sentence above the pie.
+companies:
+  BRK.B: { name: "Berkshire Hathaway Inc. (Class B)", color: "#304f76" }
+  NET:   { name: "Cloudflare, Inc.", color: "#dc6925" }
+  AMZN:  { name: "Amazon.com, Inc.", color: "#e1a735" }
+  AAPL:  { name: "Apple Inc.", color: "#7d8b9d" }
+  V:     { name: "Visa Inc.", color: "#5c62a9" }
+  AXP:   { name: "American Express Company", color: "#3286bf" }
+  ANT:   { name: "Anthropic, PBC", color: "#c97158" }
+  UBER:  { name: "Uber Technologies, Inc.", color: "#424346" }
+  NTDOY: { name: "Nintendo Co., Ltd.", color: "#d44e47" }
+  NKE:   { name: "NIKE, Inc.", color: "#379386" }
+  NVO:   { name: "Novo Nordisk A/S", color: "#5094ac" }
+  UBS:   { name: "UBS Group AG", color: "#a74b69" }
 
 # Returns in percentage points. Keep missing values null and remove
 # "through" once the entire row covers the completed calendar year.
 series:
-  - { key: portfolio, label: Portfolio, color: "#de7536" }
+  - { key: portfolio, label: "My Portfolio", color: "#de7536", annual_decimals: 1 }
   - { key: sp500, label: "S&P 500", color: "#379386" }
-  - { key: brk_a, label: BRK.A, color: "#304f76" }
+  - { key: brk_a, label: "Berkshire Hathaway", color: "#304f76" }
 performance:
-  - { year: 2023, portfolio: null, sp500: 26.29, brk_a: 15.77 }
-  - { year: 2024, portfolio: null, sp500: 25.02, brk_a: 25.49 }
-  - { year: 2025, portfolio: null, sp500: 17.88, brk_a: 10.85 }
-  - { year: 2026, portfolio: null, sp500: 7.87, brk_a: 14.37, through: "2026-12-18" }
+  - { year: 2023, portfolio: 35.4, sp500: 26.29, brk_a: 15.77 }
+  - { year: 2024, portfolio: 26.6, sp500: 25.02, brk_a: 25.49 }
+  - { year: 2025, portfolio: 11.0, sp500: 17.88, brk_a: 10.85 }
+  - { year: 2026, portfolio: 23.5, sp500: 7.87, brk_a: 14.37, through: "2026-12-18" }
 ---
 
-{% assign chart = site.data.stocks.holdings | stock_chart: page.marks %}
+{% assign chart = site.data.stocks.holdings | stock_chart: page.companies %}
 {% assign symbols = '/images/stock-marks.svg' | relative_url %}
 
 <div class="stock-intro">
   <img src="{{ '/images/stock-cherries.webp' | relative_url }}" alt="" width="576" height="384">
   {% include last-updated.html %}
-  <p>{% if chart.holdings.size == 1 %}I own <strong>one stock</strong>.{% else %}These are the <strong>{{ chart.holdings.size }} stocks</strong> I own, weighted by market value.{% endif %} I exclude ETFs and cash. The list updates on the first of each month.</p>
+  {% if chart.holdings.size == 1 %}
+    <p>This is the <strong>one stock</strong> I own. I believe it will significantly outperform the market over the next 15–20 years.</p>
+  {% else %}
+    <p>These are the <strong>{{ chart.holdings.size }} stocks</strong> I own. I believe that, collectively, they will significantly outperform the market over the next 15–20 years.</p>
+  {% endif %}
+  <p>I'm more interested in what a business might look like in 20 years than what its stock price might do next quarter.</p>
+  <p>I won't disclose the number of shares I own or the prices I paid for them.</p>
+  <p>I think the companies I invest in are a pretty good reflection of who I am, what I value, and how I see the world.</p>
 </div>
 
 <div class="stocks">
@@ -96,7 +103,16 @@ performance:
 
   <section class="stock-performance" aria-labelledby="annual-returns">
     <h2 id="annual-returns">Annual returns</h2>
-    <p>I compare my returns with the S&amp;P 500, including reinvested dividends, and Berkshire Hathaway’s Class A shares (BRK.A).</p>
-    {% include stock-returns.html %}
+    {% include stock-returns.html heading="annual-returns" cumulative=false %}
   </section>
+
+  <section class="stock-performance" aria-labelledby="cumulative-returns">
+    <h2 id="cumulative-returns">Cumulative returns</h2>
+    <p>Each column shows the compounded return since January {{ page.performance.first.year }}.</p>
+    {% include stock-returns.html heading="cumulative-returns" cumulative=true %}
+  </section>
+  {% assign cutoff = page.performance.last.through %}
+  <p class="small" id="returns-note">
+    Benchmark data from <a href="https://lt.morningstar.com/1c6qh1t6k9/stockreport/default.aspx?ClientFund=0&amp;CurrencyId=USD&amp;Id=0P0000063T&amp;SecurityToken=0P0000063T%5D3%5D0%5DE0EXG%24XNYS&amp;tab=1">Morningstar</a>{% if cutoff %} through <time datetime="{{ cutoff }}">{{ cutoff | date: "%-d %B %Y" }}</time>{% endif %}.
+  </p>
 </div>

@@ -203,7 +203,7 @@
     stocks.addEventListener('pointerdown', event => {
       release();
       if (!event.isPrimary || event.pointerType === 'mouse') return;
-      pressed = event.target.closest('.stock-pie g, .stocks-table tbody tr, .returns-plot span');
+      pressed = event.target.closest('.stock-pie g, .stocks-table tbody tr, .returns-plot > *');
       if (pressed) pressed.classList.add('is-pressed');
     });
     stocks.addEventListener('pointerup', release);
