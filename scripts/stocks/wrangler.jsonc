@@ -6,7 +6,7 @@
   "preview_urls": false,
   "observability": { "enabled": false },
   "upload_source_maps": false,
-  "triggers": { "crons": ["0 2,8,14,20 1 * *"] },
+  "triggers": { "crons": ["0 4,8,14,20 1 * *"] },
   "kv_namespaces": [
     { "binding": "STOCKS", "id": "78e9c088293a4f4b8adb973b2059c6e6" }
   ]

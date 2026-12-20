@@ -24,7 +24,9 @@ function enableMonthlyExport() {
   sendWeights_(false);
   const existing = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'publishMonthly');
   if (!existing.length) {
-    ScriptApp.newTrigger('publishMonthly').timeBased().onMonthDay(1).atHour(0).inTimezone('Etc/UTC').create();
+    // Keep the entire run window on the first UTC day, even if the timer is
+    // later edited in the owner's Warsaw timezone (UTC+1 or UTC+2).
+    ScriptApp.newTrigger('publishMonthly').timeBased().onMonthDay(1).atHour(2).inTimezone('Etc/UTC').create();
   }
   console.log('Validated. Monthly export enabled.');
 }

@@ -17,7 +17,7 @@ const next = { updated: upload.date, holdings: [
   { ticker: 'AMZN', company: 'Amazon', weight: 70.1 },
   { ticker: 'AAPL', company: 'Apple', weight: 29.9 },
 ] };
-const scheduledTime = Date.UTC(2027, 0, 1, 2);
+const scheduledTime = Date.UTC(2027, 0, 1, 4);
 
 function setup(t, at = scheduledTime) {
   t.mock.method(Date, 'now', () => at);
@@ -116,7 +116,7 @@ test('only the current UTC export reaches the scheduled snapshot and monthly ret
   assert.deepEqual(await saved.json(), { ...next, allocation: allocationLayout([70.1, 29.9]) });
   assert.equal(fetch.mock.callCount(), 0);
   kv.delete('next-stocks.json');
-  await worker.scheduled({ scheduledTime: scheduledTime + 21600000 }, env);
+  await worker.scheduled({ scheduledTime: Date.UTC(2027, 0, 1, 8) }, env);
   assert.equal(env.STOCKS.put.mock.callCount(), 2);
 });
 

@@ -49,7 +49,7 @@ function publisher(rows, listings = '', clock = Date) {
         getHandlerFunction: () => handler,
         timeBased() { return this; },
         onMonthDay(day) { assert.equal(day, 1); return this; },
-        atHour(hour) { assert.equal(hour, 0); return this; },
+        atHour(hour) { assert.equal(hour, 2); return this; },
         inTimezone(zone) { assert.equal(zone, 'Etc/UTC'); return this; },
         create() { triggers.push(this); },
       }),
@@ -105,7 +105,7 @@ test('only the rounded weights affect monthly exports and chart geometry', () =>
     ctx.publishMonthly();
     assert.equal(calls.length, 0);
   }
-  now = '2027-01-01T00:05:00Z';
+  now = '2027-01-01T02:05:00Z';
   const outputs = [first, second].map(({ ctx, calls }) => {
     ctx.publishMonthly();
     assert.equal(calls.length, 1);

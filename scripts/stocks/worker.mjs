@@ -87,7 +87,7 @@ export default {
     }
   },
 
-  // Google sends the rounded export during the first UTC hour. Later cron
+  // Google sends the rounded export before the 04:00 UTC run. Later cron
   // runs can recover a delayed delivery, but never replace a published day.
   async scheduled(controller, env) {
     const today = day(controller.scheduledTime);
