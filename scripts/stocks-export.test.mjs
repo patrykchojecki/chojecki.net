@@ -3,12 +3,13 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
+import { validateUpload, withLayout } from './stocks/snapshot.mjs';
 import initial from '../_data/stocks.json' with { type: 'json' };
 
 // Run the same bound script Google executes. Any attempt to read other
 // columns, post to another host or follow a redirect fails the fixture.
 const source = readFileSync(new URL('./stocks/Export.gs', import.meta.url), 'utf8');
-function publisher(rows, listings = '') {
+function publisher(rows, listings = '', clock = Date) {
   const calls = [], logs = [], properties = new Map(), triggers = [];
   const sheet = {
     getLastRow: () => rows.length + 2,
@@ -23,6 +24,7 @@ function publisher(rows, listings = '') {
     },
   };
   const ctx = vm.createContext({
+    Date: clock,
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: name => name === 'Portfolio' && sheet }) },
     UrlFetchApp: { fetch(url, args) {
       assert.equal(args.followRedirects, false);
@@ -87,6 +89,34 @@ test('rounding to tenths conserves the total and generates no hidden precision',
   const publicWeights = initial.holdings.map(h => h.weight * 10);
   assert.ok(publicWeights.every(Number.isInteger));
   assert.equal(publicWeights.reduce((a, b) => a + b), 1000);
+});
+
+test('only the rounded weights affect monthly exports and chart geometry', () => {
+  let now = '2026-12-31T23:59:59Z';
+  class Clock extends Date {
+    constructor() { super(now); }
+  }
+  const first = publisher([['NET', 'Cloudflare', 0.60031], ['V', 'Visa', 0.39969]], '', Clock);
+  const second = publisher([
+    ['V', 'Visa', 0.20017], ['FUND', 'Example ETF', 0.5], ['NET', 'Cloudflare', 0.29983],
+  ], '', Clock);
+  for (const { ctx, calls } of [first, second]) {
+    ctx.prepareExport();
+    ctx.publishMonthly();
+    assert.equal(calls.length, 0);
+  }
+  now = '2027-01-01T00:05:00Z';
+  const outputs = [first, second].map(({ ctx, calls }) => {
+    ctx.publishMonthly();
+    assert.equal(calls.length, 1);
+    assert.ok(calls[0].url.endsWith('/publish'));
+    const { payload } = calls[0];
+    const weights = validateUpload(JSON.parse(payload), '2027-01-01');
+    const holdings = weights.map(([ticker, weight]) => ({ ticker, weight }));
+    return { payload, allocation: withLayout({ holdings }).allocation };
+  });
+  assert.deepEqual(outputs[0], outputs[1]);
+  assert.deepEqual(JSON.parse(outputs[0].payload).weights, [['NET', 60], ['V', 40]]);
 });
 
 test('a new listing is classified before leaving Google, even when a fund omits ETF from its name', () => {
