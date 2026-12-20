@@ -146,6 +146,17 @@ exclude:
   - vendor
   - .env
   - .env.*
+  - .dev.vars
+  - .dev.vars.*
+  - .clasp*.json
+  - .wrangler
+  - "*.gsheet"
+  - "*.xlsx"
+  - "*.xls"
+  - "*.xlsm"
+  - "*.ods"
+  - "*portfolio*.csv"
+  - "*stocks*.csv"
   - .github
   - .geo
   - .gitignore

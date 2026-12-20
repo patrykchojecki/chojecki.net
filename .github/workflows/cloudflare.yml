@@ -20,6 +20,7 @@ env:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment:
@@ -46,14 +47,10 @@ jobs:
           npm test
           npm run test:seo
 
-      - name: Load the latest monthly stock snapshot
+      - name: Validate the public monthly stock snapshot
         env:
           STOCK_SNAPSHOT_TOKEN: ${{ secrets.STOCK_SNAPSHOT_TOKEN }}
-        run: |
-          curl --fail --silent --show-error --retry 3 --max-time 30 \
-            --header "Authorization: Bearer $STOCK_SNAPSHOT_TOKEN" \
-            --output _data/stocks.json \
-            https://chojecki-stock-snapshot.patryk-chojecki.workers.dev/stocks.json
+        run: node scripts/stocks/fetch-snapshot.mjs
 
       - name: Fetch Xbox activity
         id: xbox

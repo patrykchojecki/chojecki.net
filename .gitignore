@@ -17,6 +17,16 @@ _data/xbox_cached.json
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
+.clasp*.json
+*.gsheet
+*.xlsx
+*.xls
+*.xlsm
+*.ods
+*portfolio*.csv
+*stocks*.csv
 *.pem
 *.key
 *.p12

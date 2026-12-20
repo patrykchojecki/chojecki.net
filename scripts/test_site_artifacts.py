@@ -36,6 +36,9 @@ class ArtifactTests(unittest.TestCase):
             "nested/credentials-prod.json", "nested/secrets.json",
             "nested/.aws/credentials", "nested/.ssh/config", "nested/.git/config",
             "nested/.svn/entries", "nested/.bundle/config",
+            "nested/.dev.vars", "nested/.dev.vars.preview", "nested/.wrangler/cache",
+            "nested/Portfolio.XLSX", "nested/holdings.csv", "nested/Portfolio.gsheet",
+            "nested/Export.gs", "nested/stocks.json", "nested/next-stocks.json",
         ):
             with self.subTest(name=name), tempfile.TemporaryDirectory(dir=self.root) as folder:
                 path = Path(folder) / name
@@ -46,6 +49,26 @@ class ArtifactTests(unittest.TestCase):
                 self.assertIn("Sensitive file or directory was published", str(result.exception))
                 self.assertIn(name, str(result.exception))
                 self.assertNotIn("synthetic secret fixture", str(result.exception))
+
+    def test_private_stock_data_stops_upload_without_logging_values(self):
+        examples = [
+            ("index.html", '<a href="https://docs.google.com/spreadsheets/d/private-fixture/edit">sheet</a>'),
+            ("feed.xml", "https%3A%2F%2Fdocs.google.com%2Fspreadsheets%2Fd%2Fprivate-fixture"),
+            ("assets/chart.js", r"https:\/\/sheets.googleapis.com\/v4\/spreadsheets\/private-fixture"),
+            ("assets/worker.js", "Bearer private-fixture-abcdefghijklmnopqrstuvwxyz"),
+            ("stocks/index.html", '<i data-share-count="private-fixture"></i>'),
+            ("stocks/index.html", '{"costBasis": "private-fixture"}'),
+        ]
+        for name, value in examples:
+            with self.subTest(name=name):
+                path = self.root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                previous = path.read_text() if path.exists() else ""
+                path.write_text(value)
+                with self.assertRaisesRegex(SystemExit, "Private") as result:
+                    checker.check_site(self.root)
+                self.assertNotIn("private-fixture", str(result.exception))
+                path.write_text(previous)
 
     def test_internal_design_and_browser_reports_stay_private(self):
         for name in ("DESIGN.md", "tmp/browser-results/error-context.md"):

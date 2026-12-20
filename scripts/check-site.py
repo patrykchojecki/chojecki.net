@@ -1,10 +1,12 @@
 """Check the generated website using only the Python standard library."""
 
 import json
+import re
 import sys
 from collections import Counter
 from datetime import datetime
 from fnmatch import fnmatchcase
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
@@ -18,12 +20,30 @@ def sensitive_artifact_errors(root):
         "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "*_rsa",
         "id_ed25519*", "id_ecdsa*", "id_dsa*",
         "credentials*.json", "secrets*.json",
+        ".dev.vars", ".dev.vars.*", ".wrangler", ".clasp*.json", "*.gs",
+        "*.gsheet", "*.xlsx", "*.xls", "*.xlsm", "*.ods", "*.csv", "*.tsv",
+        "stocks.json", "next-stocks.json", "wrangler.jsonc", "wrangler.toml",
     )
     errors = []
     for path in root.rglob("*"):
         relative = path.relative_to(root)
         if any(fnmatchcase(part.lower(), pattern) for part in relative.parts for pattern in patterns):
             errors.append(f"Sensitive file or directory was published: {relative.as_posix()}")
+        elif path.is_file() and not path.is_symlink() and path.suffix.lower() in (
+            ".html", ".js", ".css", ".map", ".json", ".xml", ".txt", ".svg", ".mjs",
+        ):
+            content = unescape(unquote(path.read_text(errors="replace"))).replace(r"\/", "/")
+            if re.search(
+                r"docs\.google\.com/spreadsheets/|sheets\.googleapis\.com/|script\.google\.com/(?:macros|home)/"
+                r"|chojecki-stock-snapshot\.|\b(?:STOCK_SNAPSHOT_TOKEN|PUBLISH_TOKEN_SHA256|SHEET_ID)\b"
+                r"|\bBearer\s+[a-z0-9._~-]{32,}", content, re.I,
+            ):
+                errors.append(f"Private stock source or credential reference found in {relative.as_posix()}")
+            if relative.as_posix() == "stocks/index.html" and re.search(
+                r"""(?:data-|["'])(?:shares?|share[_-]?count|quantity|cost[_-]?basis|purchase[_-]?price|"""
+                r"""market[_-]?value|portfolio[_-]?value|avg[_-]?cost|units)["']?\s*[:=]""", content, re.I,
+            ):
+                errors.append("Private holding fields found in stocks/index.html")
     return errors
 
 
@@ -223,6 +243,9 @@ def check_site(directory):
     if not index.is_file():
         raise SystemExit(f"Build the site before checking it: {root}/index.html is missing")
     errors = sensitive_artifact_errors(root)
+    if errors:
+        # Stop before link and metadata diagnostics can print a private URL.
+        raise SystemExit("Site checks failed:\n" + "\n".join(errors))
     pages = {}
     for file in root.rglob("*.html"):
         try:

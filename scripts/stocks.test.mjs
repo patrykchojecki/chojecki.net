@@ -165,3 +165,31 @@ test('missing, corrupt or stale submissions leave the last snapshot untouched', 
   assert.equal(env.STOCKS.put.mock.callCount(), 0);
   assert.equal(fetch.mock.callCount(), 0);
 });
+
+test('the Pages build only accepts the bounded public Worker response with its reproducible layout', async t => {
+  const { fetchSnapshot } = await import('./stocks/fetch-snapshot.mjs');
+  const { send } = setup(t);
+  const valid = await fetchSnapshot(read, (url, opts) => {
+    assert.equal(url, workerUrl + '/stocks.json');
+    assert.equal(opts.redirect, 'error');
+    assert.equal(opts.headers.Authorization, 'Bearer ' + read);
+    return send('/stocks.json', read);
+  });
+  assert.deepEqual(valid, { ...previous, allocation: allocationLayout([100]) });
+  const malicious = structuredClone(valid);
+  malicious.allocation.slices[0].x = 'private-test-field';
+  for (const packet of [
+    { ...valid, updated: '2026-02-31' }, { ...valid, updated: '2099-01-01' },
+    { ...valid, source: 'private-test-field' }, { ...valid, holdings: [{ ...previous.holdings[0], units: 2 }] },
+    { ...valid, holdings: [{ ...previous.holdings[0], company: '<img>' }] },
+    { ...valid, note: 'x'.repeat(65536) }, malicious,
+  ]) {
+    await assert.rejects(fetchSnapshot(read, async () => Response.json(packet)), error => {
+      assert.ok(!error.message.includes('private-test-field'));
+      return true;
+    });
+  }
+  await assert.rejects(fetchSnapshot(read, async () => new Response('fail', { status: 503 })));
+  await assert.rejects(fetchSnapshot(read, async () => new Response(JSON.stringify(valid))));
+  await assert.rejects(fetchSnapshot(''));
+});
