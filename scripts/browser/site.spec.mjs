@@ -422,7 +422,7 @@ test.describe('without JavaScript', () => {
       expect(company).toBeTruthy();
       if (ticker === 'BRK.B') expect(company).toBe('Berkshire Hathaway Inc. (Class B)');
       if (ticker === 'AMZN') expect(company).toBe('Amazon.com, Inc.');
-      expect(weight).toMatch(/^\d+\.\d{2}%$/);
+      expect(weight).toMatch(/^\d+\.\d%$/);
       weights.push(parseFloat(weight));
       const slice = chart.locator('g').nth(i);
       await expect(slice.locator('text')).toContainText(ticker);
@@ -430,7 +430,7 @@ test.describe('without JavaScript', () => {
       await expect(slice.locator('title')).toContainText(company);
     }
     expect(weights).toEqual([...weights].sort((a, b) => b - a));
-    expect(Math.abs(weights.reduce((a, b) => a + b, 0) - 100)).toBeLessThanOrEqual(weights.length * 0.005);
+    expect(weights.reduce((sum, w) => sum + w * 10, 0)).toBe(1000);
   });
 
   test('annual returns compare the portfolio with both benchmarks', async ({ page }) => {

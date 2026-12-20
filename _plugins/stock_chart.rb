@@ -49,9 +49,10 @@ module StockChart
 
   def stock_chart(snapshot, companies)
     holdings = snapshot.fetch("holdings")
-    total = holdings.sum { |stock| stock.fetch("weight") }
-    unless (total - 100).abs < 0.001 && holdings.all? { |s| s["weight"].positive? }
-      raise Jekyll::Errors::FatalException, "Stock weights must be positive and total 100%"
+    # Reject extra precision before any bar length, pie angle or label is calculated.
+    units = holdings.map { |stock| Rational(stock.fetch("weight").to_s) * 10 }
+    unless units.sum == 1000 && units.all? { |n| n.positive? && n.denominator == 1 }
+      raise Jekyll::Errors::FatalException, "Use positive stock weights in tenths totaling 100.0%"
     end
 
     ranked = holdings.sort_by { |stock| -stock["weight"] }
@@ -67,7 +68,7 @@ module StockChart
         "company" => company.fetch("name", stock["company"]),
         "color" => color || "hsl(#{Zlib.crc32(ticker) % 360} 38% 48%)",
         "mark" => color && ticker,
-        "percentage" => format("%.2f%%", weight),
+        "percentage" => format("%.1f%%", weight),
         "relative" => (weight.to_f / ranked.first["weight"]).round(6)
       )
       angle, sweep, x, y, row = slice.values_at("start", "sweep", "x", "y", "row")
