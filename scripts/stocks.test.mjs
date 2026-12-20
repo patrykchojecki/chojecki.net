@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import test from 'node:test';
 import { allocationLayout } from './stocks/allocation.mjs';
-import { workerUrl } from './stocks/snapshot.mjs';
+import { publicSnapshot, workerUrl } from './stocks/snapshot.mjs';
 import worker from './stocks/worker.mjs';
+import initial from '../_data/stocks.json' with { type: 'json' };
 
 // Workers exposes timingSafeEqual on SubtleCrypto. Use Node's equivalent locally.
 crypto.subtle.timingSafeEqual ??= timingSafeEqual;
@@ -37,10 +38,14 @@ function setup(t, at = scheduledTime) {
   return { kv, env, send };
 }
 
+test('the offline snapshot meets the same privacy rules as production', () => {
+  publicSnapshot(initial, new Date().toISOString().slice(0, 10));
+});
+
 test('allocation pins stay on their own wedges and labels stay in order as weights change', () => {
   for (const weights of [
-    [100], [75, 25], [45, 30, 20, 4.99, 0.01], [51.17, 24.4, 10.29, 8.57, 3.06, 1.96, 0.35, 0.2],
-    [27.12, 17, 11.06, 10.58, 8.13, 6.14, 5.56, 4.79, 3.96, 2.45, 2.04, 0.71, 0.46],
+    [100], [75, 25], [45, 30, 20, 4.9, 0.1], [51.2, 24.4, 10.3, 8.6, 3, 2, 0.3, 0.2],
+    initial.holdings.map(h => h.weight),
   ]) {
     const { slices, radius, height, lineEnd } = allocationLayout(weights);
     assert.deepEqual(slices.map(s => s.weight), weights);
@@ -75,6 +80,10 @@ test('the build and publisher credentials cannot be swapped or used on other rou
     assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
     assert.equal(response.headers.has('access-control-allow-origin'), false);
   }
+  env.READ_TOKEN_SHA256 = digest(write);
+  env.PUBLISH_TOKEN_SHA256 = digest(read);
+  assert.equal((await send('/stocks.json', write)).status, 404);
+  assert.equal((await send('/publish', read, upload)).status, 404);
   delete env.READ_TOKEN_SHA256;
   delete env.PUBLISH_TOKEN_SHA256;
   assert.equal((await send('/stocks.json', read)).status, 404);

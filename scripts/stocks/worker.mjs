@@ -12,10 +12,12 @@ const headers = {
 const empty = status => new Response(null, { status, headers });
 const day = timestamp => new Date(timestamp).toISOString().slice(0, 10);
 
-async function authorized(request, verifier) {
+async function authorized(request, verifier, length) {
   if (!/^[a-f0-9]{64}$/.test(verifier ?? '')) return false;
   const token = request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64,96})$/)?.[1];
-  if (!token) return false;
+  // Distinct formats keep the build read-only even if a verifier is copied
+  // into the wrong binding. A publisher token is three hyphenless UUIDs.
+  if (token?.length !== length) return false;
   const received = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   const expected = Uint8Array.from(verifier.match(/../g), hex => parseInt(hex, 16));
   return crypto.subtle.timingSafeEqual(received, expected);
@@ -52,7 +54,7 @@ export default {
     const read = request.method === 'GET' && url.pathname === '/stocks.json';
     const write = request.method === 'POST' && ['/publish', '/validate'].includes(url.pathname);
     if (url.origin !== workerUrl || url.search || (!read && !write) ||
-        !await authorized(request, read ? env.READ_TOKEN_SHA256 : env.PUBLISH_TOKEN_SHA256)) {
+        !await authorized(request, read ? env.READ_TOKEN_SHA256 : env.PUBLISH_TOKEN_SHA256, read ? 64 : 96)) {
       return empty(404);
     }
     const today = day(Date.now());
