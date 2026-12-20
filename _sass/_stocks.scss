@@ -1,6 +1,9 @@
 @use "sass:color";
 @use "variables" as *;
 
+$holding-count: 0 !default;
+$series: () !default;
+
 // Tuck the illustration into the whitespace next to the archive title.
 .archive:has(> .stock-intro) {
   position: relative;
@@ -8,7 +11,7 @@
 }
 
 .stock-intro {
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
 
   img {
     display: none;
@@ -27,18 +30,18 @@
     position: absolute;
     top: 0;
     right: -0.5rem;
-    width: min(28%, 13rem);
+    width: min(30%, 8rem);
     pointer-events: none;
   }
 }
 
-@container (min-width: 32rem) {
+@container (min-width: 31rem) {
   .stock-intro {
-    padding-right: min(30%, 14rem);
+    padding-right: min(31%, 14rem);
 
     img {
-      top: 0.5rem;
-      width: min(30%, 14rem);
+      top: 0.25rem;
+      width: min(31%, 14rem);
     }
   }
 }
@@ -59,26 +62,66 @@
     --key: #{color.mix($dark-text-color, $dark-border-color, 18%)};
   }
 
-  // Keep the darkest bars and slices distinct against charcoal.
-  tr, .stock-pie g {
+  .stock-holdings tr, .stock-pie g {
     --paint: var(--slice);
 
     html[data-theme="dark"] & {
-      --paint: color-mix(in srgb, var(--slice) 82%, white);
+      --paint: color-mix(in srgb, var(--slice) 76%, white);
     }
+  }
+
+  // Keep the brighter brand colors rich enough for their white marks.
+  html[data-theme="dark"] & .stock-pie :is([data-ticker="NET"], [data-ticker="AAPL"]) {
+    --paint: var(--slice);
   }
 
   h2 {
     margin: 0 0 0.5rem;
     font-size: $type-size-3;
-    font-weight: 600;
-    letter-spacing: -0.015em;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
 
   p {
     max-width: 64ch;
     color: var(--muted);
     text-wrap: pretty;
+  }
+}
+
+.stock-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: 1rem;
+  margin-bottom: 0.25rem;
+
+  h2 { margin: 0; }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: clamp(0.875rem, 3cqi, 1.5rem);
+    font-size: $type-size-6;
+    font-weight: 600;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 44px;
+  }
+
+  svg {
+    width: 1.25em;
+    height: 1.25em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
   }
 }
 
@@ -103,21 +146,14 @@
     font-size: $type-size-6;
     border-color: var(--key);
   }
-
-  tr > :last-child,
-  &.stocks-returns td,
-  &.stocks-returns thead th:not(:first-child) {
-    text-align: right;
-  }
-
-  tr > * + * {
-    padding-left: 0.75rem;
-  }
 }
 
 .stock-holdings {
-  --mark: 2.125rem;
+  --mark: 2rem;
   --inset: calc(var(--mark) + 0.75rem);
+
+  tr > * + * { padding-left: 0.75rem; }
+  tr > :last-child { text-align: right; }
 
   th:first-child {
     width: 22%;
@@ -127,26 +163,39 @@
 
   tbody th {
     position: relative;
-    height: calc(var(--mark) + 1.375rem);
+    height: calc(var(--mark) + 1.25rem);
+    padding-block: 0.5rem;
     font-weight: 700;
     letter-spacing: -0.01em;
   }
 
+  td:first-of-type { text-wrap: pretty; }
+
   td:last-child {
     position: relative;
-    width: 36%;
+    width: 38%;
     white-space: nowrap;
     font-weight: 600;
 
-    // Scale bar lengths relative to the largest position.
-    &::before {
+    // The thin rule guides the eye from each bar to its exact weight.
+    &::before, &::after {
       content: "";
       position: absolute;
       left: 0.75rem;
       top: 50%;
+      transform: translateY(-50%);
+    }
+
+    &::after {
+      width: calc(100% - 5.75rem);
+      height: 1px;
+      background: var(--rule);
+    }
+
+    &::before {
+      z-index: 1;
       height: 0.5rem;
-      margin-top: -0.25rem;
-      width: max(1px, (100% - 6rem) * var(--relative));
+      width: max(1px, (100% - 5.75rem) * var(--relative));
       border-radius: $border-radius;
       background: var(--paint);
     }
@@ -164,7 +213,7 @@
   height: var(--mark);
   border-radius: 25%;
   overflow: hidden;
-  color: color-mix(in srgb, var(--slice) 60%, var(--ink));
+  color: color-mix(in srgb, var(--slice) 50%, var(--ink));
   background: color-mix(in srgb, var(--slice) 14%, var(--paper));
   line-height: 1;
 
@@ -185,11 +234,11 @@
 }
 
 .stock-allocation {
-  margin: 2.5rem 0 2rem;
+  margin: 2.5rem 0;
   break-inside: avoid;
 
   p {
-    margin: 0 0 1rem;
+    margin: 0 0 1.5rem;
     text-wrap: balance;
   }
 
@@ -211,40 +260,42 @@
   }
 
   use {
-    fill: $background-color;
+    fill: currentColor;
     color: $background-color;
     pointer-events: none;
   }
+
+  [data-ticker="AMZN"] use { color: $text-color; }
 
   text {
     fill: currentColor;
     font-weight: 700;
     letter-spacing: -0.01em;
+    user-select: none;
   }
 
   &__slice {
     stroke: var(--paper);
     stroke-linejoin: round;
-    stroke-width: 1.25;
+    stroke-width: 1.5;
   }
 
   &__line {
     fill: none;
-    stroke: color-mix(in srgb, var(--paint) 60%, var(--muted));
-    opacity: 0.8;
+    stroke: color-mix(in srgb, var(--paint) 72%, var(--muted));
     vector-effect: non-scaling-stroke;
   }
 
-  tspan {
+  tspan:last-child {
     fill: var(--muted);
-    font-weight: 400;
+    font-weight: 500;
   }
 }
 
 // On phones pair each symbol with its name, and the number with its bar.
-@container (max-width: 34rem) {
+@container (max-width: 38rem) {
   .stock-holdings {
-    --mark: 2.5rem;
+    --mark: 2.375rem;
     border-top: 1px solid var(--key);
 
     thead {
@@ -258,9 +309,9 @@
     tbody tr {
       display: grid;
       position: relative;
-      grid-template-columns: minmax(0, 1fr) clamp(4.5rem, 24cqi, 7rem);
-      gap: 0.1rem 1rem;
-      padding: 0.75rem 0 0.75rem var(--inset);
+      grid-template-columns: minmax(0, 1fr) clamp(4.5rem, 24cqi, 8rem);
+      gap: 0.125rem 0.75rem;
+      padding: 0.625rem 0 0.625rem var(--inset);
       border-bottom: 1px solid var(--rule);
     }
 
@@ -288,13 +339,30 @@
       padding-bottom: 1rem;
       white-space: nowrap;
 
+      &::before, &::after {
+        inset: auto 0 0.25rem auto;
+        transform: translateY(50%);
+      }
+
+      &::after { width: 100%; }
+
       &::before {
-        inset: auto 0 0.15rem auto;
         width: max(1px, 100% * var(--relative));
         height: 0.375rem;
       }
     }
   }
+}
+
+@container (max-width: 30rem) {
+  .stock-pie {
+    width: calc(100% + 1.5rem);
+    margin-inline: -0.75rem;
+  }
+}
+
+@container (max-width: 23rem) {
+  .stock-heading svg { display: none; }
 }
 
 @container (max-width: 19rem) {
@@ -313,85 +381,90 @@
       grid-row: 1;
       padding: 0;
 
-      &::before {
+      &::before, &::after {
         display: none;
       }
     }
   }
-
-  .stock-pie {
-    width: calc(100% + 1.5rem);
-    margin-inline: -0.75rem;
-  }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  @for $i from 1 through 14 {
-    .stocks:has(.holding-#{$i}:hover) .holding-#{$i} {
+// Match a row to its slice even if next month's snapshot adds companies.
+// A press gives the same temporary emphasis on touch without a sticky hover.
+@mixin highlight-charts($state) {
+  @for $i from 1 through $holding-count {
+    .stocks:has(.holding-#{$i}:#{$state}) .holding-#{$i} {
       --highlight: 1;
     }
   }
 
-  .stock-holdings tbody tr {
-    background-color: color-mix(in srgb, var(--slice) calc(6% * var(--highlight, 0)), transparent);
-    transition: background-color 160ms ease;
-  }
-
-  .stock-holdings td:last-child::before {
-    transform: scaleY(calc(1 + 0.35 * var(--highlight, 0)));
-    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .stock-pie__slice, .stock-pie use {
-    transition: opacity 160ms ease;
-  }
-
-  .stocks:has(.stock-holdings tbody tr:hover, .stock-pie g:hover) {
+  .stocks:has(.stock-holdings tbody tr:#{$state}, .stock-pie g:#{$state}) {
     .stock-pie__slice, .stock-pie use {
-      opacity: var(--highlight, 0.5);
+      opacity: var(--highlight, 0.45);
     }
+  }
 
-    .stock-pie__line {
-      stroke-width: calc(1 + var(--highlight, 0));
+  @each $key in $series {
+    .stocks-returns:has(.return-#{$key}:#{$state}) {
+      .returns-plot span:not(.return-#{$key}) { opacity: 0.4; }
+      tr.return-#{$key} { background-color: color-mix(in srgb, var(--series) 8%, transparent); }
     }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  @include highlight-charts(hover);
+}
+
+@media (hover: none), (pointer: coarse) {
+  @include highlight-charts(active);
+}
+
+.stock-holdings tbody tr {
+  background-color: color-mix(in srgb, var(--paint) calc(7% * var(--highlight, 0)), transparent);
+  transition: background-color 160ms ease;
+}
+
+.stock-pie {
+  &__slice, use {
+    transform: scale(calc(1 + 0.025 * var(--highlight, 0)));
+    transform-origin: center;
+    transition: opacity 160ms ease, transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  &__line {
+    stroke-width: calc(1 + var(--highlight, 0));
   }
 }
 
 .stock-performance {
   break-inside: avoid;
 
-  p {
-    margin: 0;
-  }
-
-  time {
-    white-space: nowrap;
-  }
+  p { margin: 0; }
+  time { white-space: nowrap; }
 }
 
+// The chart lives in the year headers so the columns always line up with
+// their exact figures, even as the leading column and the text resize.
 .stocks-returns {
   table-layout: fixed;
-  margin: 1rem 0;
+  margin: 2rem 0 1rem;
+  text-align: center;
+  white-space: nowrap;
+  --plot-height: clamp(8rem, 27cqi, 12rem);
 
-  thead th:not(:first-child) {
-    width: 18%;
-    white-space: nowrap;
-
-    &::before {
-      content: "";
-      display: inline-block;
-      width: 0.6em;
-      height: 0.6em;
-      margin-right: 0.4em;
-      vertical-align: 0.05em;
-      border-radius: 50%;
-      background: var(--series);
-    }
+  tr > :first-child {
+    width: clamp(5.5rem, 21%, 8rem);
+    text-align: left;
   }
 
-  tbody th {
-    position: relative;
-    padding-block: 1rem;
+  thead th {
+    vertical-align: top;
+    padding: 0 0 0.75rem;
+    color: var(--ink);
+  }
+
+  tbody th, td {
+    padding-block: 0.875rem;
   }
 
   small, .returns-missing {
@@ -399,83 +472,90 @@
     color: var(--muted);
   }
 
-  td {
-    white-space: nowrap;
+  tbody th::before {
+    content: "";
+    display: inline-block;
+    width: 0.6em;
+    height: 0.6em;
+    margin-right: 0.5em;
+    vertical-align: 0.05em;
+    border-radius: 50%;
   }
 
-  td:first-of-type {
-    font-weight: 600;
+  tbody .returns-pending th::before {
+    border: 1px solid var(--muted);
   }
 
-  .returns-label {
-    display: none;
-  }
+  tbody tr { transition: background-color 160ms ease; }
 
-  html[data-theme="dark"] & {
-    thead th::before, .returns-plot span {
+  tbody tr:not(.returns-pending) th::before, .returns-plot span {
+    background: var(--series);
+
+    html[data-theme="dark"] & {
       background: color-mix(in srgb, var(--series) 73%, white);
     }
   }
+
+  tbody tr:first-child td { font-weight: 600; }
+  .returns-label { display: none; }
 }
 
-// Each year's bars follow the column order and share a zero baseline.
-.returns-plot {
-  position: absolute;
-  inset: 0 1rem 0 5.75rem;
+.returns-scale, .returns-plot {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.2rem;
+  position: relative;
+  height: var(--plot-height);
+  margin-bottom: 0.875rem;
+}
 
-  &::before {
+.returns-scale span {
+  position: absolute;
+  width: 100cqi;
+  transform: translateY(50%);
+  color: var(--muted);
+  font-weight: 400;
+
+  &::after {
     content: "";
     position: absolute;
-    left: var(--zero);
-    height: 1.75rem;
-    border-left: 1px solid var(--key);
+    inset: 50% 0 auto min(4.5em, 20cqi);
+    border-top: 1px solid var(--rule);
   }
+
+  &.baseline::after { border-color: var(--key); }
+}
+
+.returns-plot {
+  align-items: end;
+  justify-content: center;
+  gap: min(0.375rem, 1cqi);
 
   span {
-    height: 0.375rem;
-    border-radius: $border-radius;
-    background: var(--series);
+    position: relative;
+    width: 21%;
+    max-width: 1.875rem;
+    border-radius: $border-radius $border-radius 0 0;
+    transition: opacity 160ms ease;
   }
+
+  .loss { border-radius: 0 0 $border-radius $border-radius; }
 }
 
-// Move the graph below its numbers before the columns start to compete.
-@container (max-width: 34rem) {
+@container (max-width: 29rem) {
   .stocks-returns {
-    thead th:not(:first-child) {
-      width: 26.5%;
-      padding-left: 0;
-    }
+    font-size: $type-size-6;
 
-    tbody tr {
-      position: relative;
-    }
-
-    tbody th, tbody td {
-      position: static;
-      padding: 0.875rem 0 2.75rem;
-    }
-
-    .returns-plot {
-      inset: auto 0 0.875rem;
-
-      span {
-        height: 0.3rem;
-      }
-
-      &::before {
-        height: 100%;
-      }
-    }
+    thead th { font-size: inherit; }
+    tbody th, td { padding-block: 0.75rem; }
+    tr > :first-child { width: 5rem; }
   }
 }
 
-// At high text zoom keep each value next to its label.
+// At high text zoom keep the year with every number.
 @container (max-width: 20rem) {
   .stocks-returns {
+    margin-top: 1rem;
+    font-size: inherit;
+
     thead {
       position: absolute;
       clip-path: inset(50%);
@@ -502,15 +582,24 @@
       justify-content: space-between;
     }
 
-    .returns-plot {
-      display: none;
-    }
-
     .returns-label {
       display: inline;
       font-size: $type-size-6;
       font-weight: 400;
       color: var(--muted);
     }
+  }
+}
+
+@media print {
+  .stock-heading nav { display: none; }
+  .stocks-table tr { break-inside: avoid; }
+  .stock-pie, .stocks-table {
+    print-color-adjust: exact;
+  }
+
+  // The site clears background colors when printing. Retain the data bars.
+  html[data-theme] #main .returns-plot span {
+    background-color: var(--series) !important;
   }
 }

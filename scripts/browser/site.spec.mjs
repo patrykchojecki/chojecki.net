@@ -44,7 +44,7 @@ test('enlarged text reflows without horizontal scrolling', async ({ page }) => {
   }
 });
 
-test('stock percentages align at the right edge and pie labels stay legible', async ({ page }) => {
+test('stock percentages line up and the pie and return labels fit', async ({ page }) => {
   await page.goto('/stocks/');
   for (const [width, size] of [[1280, 15], [510, 14], [390, 14], [320, 14], [320, 28]]) {
     await page.setViewportSize({ width, height: 800 });
@@ -68,6 +68,42 @@ test('stock percentages align at the right edge and pie labels stay legible', as
           a.top >= b.bottom || b.top >= a.bottom));
     });
     expect(labelsFit, 'pie labels at ' + width + 'px with ' + size + 'px text').toBe(true);
+    const returnsFit = await page.locator('.stocks-returns').evaluate(table => {
+      const box = table.getBoundingClientRect();
+      const cells = [...table.querySelectorAll('tbody td')];
+      return cells.every(cell => {
+        const bounds = cell.getBoundingClientRect();
+        return bounds.left >= box.left - 1 && bounds.right <= box.right + 1 &&
+          cell.scrollWidth <= cell.clientWidth + 1;
+      });
+    });
+    expect(returnsFit, 'returns at ' + width + 'px with ' + size + 'px text').toBe(true);
+  }
+});
+
+test('the smallest pie label highlights its slice and the corresponding holding', async ({ page }) => {
+  await page.setViewportSize(desktop);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/stocks/');
+  const rows = page.locator('.stock-holdings tbody tr');
+  const slices = page.locator('.stock-pie g');
+  await slices.last().locator('rect').hover();
+  await expect(slices.last().locator('.stock-pie__slice')).toHaveCSS('opacity', '1');
+  if (await slices.count() > 1) {
+    await expect(slices.first().locator('.stock-pie__slice')).not.toHaveCSS('opacity', '1');
+  }
+  await expect(rows.last()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});
+
+test('the annual chart follows the benchmark being read', async ({ page }) => {
+  await page.setViewportSize(desktop);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/stocks/#annual-returns');
+  const table = page.getByRole('table', { name: 'Annual returns' });
+  await table.getByRole('rowheader', { name: 'S&P 500' }).hover();
+  for (const plot of await table.locator('.returns-plot').all()) {
+    await expect(plot.locator('.return-sp500')).toHaveCSS('opacity', '1');
+    await expect(plot.locator('.return-brk_a')).not.toHaveCSS('opacity', '1');
   }
 });
 
@@ -280,7 +316,9 @@ test.describe('without JavaScript', () => {
     await expect(table.getByRole('columnheader')).toHaveText(['Ticker', 'Company', 'Weight']);
     const rows = table.locator('tbody tr');
     const chart = page.getByRole('img', { name: /Pie chart/ });
-    await expect(chart).toBeVisible();
+    await page.getByRole('link', { name: 'Allocation' }).click();
+    await expect(page).toHaveURL(/#allocation$/);
+    await expect(chart).toBeInViewport();
     await expect(chart.locator('g')).toHaveCount(await rows.count());
     const weights = [];
     for (const [i, row] of (await rows.all()).entries()) {
@@ -291,8 +329,9 @@ test.describe('without JavaScript', () => {
       expect(weight).toMatch(/^\d+\.\d{2}%$/);
       weights.push(parseFloat(weight));
       const slice = chart.locator('g').nth(i);
-      await expect(slice).toContainText(ticker);
-      await expect(slice).toContainText(weight);
+      await expect(slice.locator('text')).toContainText(ticker);
+      await expect(slice.locator('text')).toContainText(weight);
+      await expect(slice.locator('title')).toContainText(company);
     }
     expect(weights).toEqual([...weights].sort((a, b) => b - a));
     expect(Math.abs(weights.reduce((a, b) => a + b, 0) - 100)).toBeLessThanOrEqual(weights.length * 0.005);
@@ -303,25 +342,34 @@ test.describe('without JavaScript', () => {
   });
 
   test('annual returns keep the benchmarks visible while portfolio values are pending', async ({ page }) => {
-    await page.goto('/stocks/#annual-returns');
+    await page.goto('/stocks/');
+    await page.getByRole('link', { name: 'Annual returns' }).click();
+    await expect(page).toHaveURL(/#annual-returns$/);
     const table = page.getByRole('table', { name: 'Annual returns' });
-    await expect(table.getByRole('columnheader')).toHaveText(['Year', 'Portfolio', 'S&P 500', 'BRK.A']);
+    await expect(table).toBeInViewport();
+    await expect(table.getByRole('rowheader')).toHaveText(['Portfolio', 'S&P 500', 'BRK.A']);
     const rows = table.locator('tbody tr');
     const cutoff = page.locator('#returns-note time');
     const date = await cutoff.count() ? await cutoff.getAttribute('datetime') : null;
-    await expect(table.getByRole('rowheader')).toHaveText(['2023', '2024', '2025', date ? '2026 YTD' : '2026']);
+    const headings = table.getByRole('columnheader');
+    const years = ['Year', '2023', '2024', '2025', date ? '2026 YTD' : '2026'];
+    await expect(headings).toHaveCount(years.length);
+    for (const [i, label] of years.entries()) await expect(headings.nth(i)).toHaveAccessibleName(label);
     if (date) expect(date).toMatch(/^2026-\d\d-\d\d$/);
 
     const benchmarks = [['+26.29%', '+15.77%'], ['+25.02%', '+25.49%'], ['+17.88%', '+10.85%']];
     if (date === '2026-12-18') benchmarks.push(['+7.87%', '+14.37%']);
-    for (const [i, row] of (await rows.all()).entries()) {
-      const cells = row.getByRole('cell');
-      const missing = await cells.first().locator('.returns-missing').count();
-      if (missing) await expect(cells.first()).toHaveAccessibleName('Not yet reported');
-      await expect(row.locator('.returns-plot span')).toHaveCount(3 - missing);
+    for (let i = 0; i < years.length - 1; i++) {
+      const cell = series => rows.nth(series).getByRole('cell').nth(i);
+      const missing = await cell(0).locator('.returns-missing').count();
+      if (missing) await expect(cell(0)).toHaveAccessibleName('Not yet reported');
+      const bars = headings.nth(i + 1).locator('.returns-plot span');
+      await expect(bars).toHaveCount(3 - missing);
       if (benchmarks[i]) {
-        await expect(cells.nth(1)).toHaveAccessibleName(benchmarks[i][0]);
-        await expect(cells.nth(2)).toHaveAccessibleName(benchmarks[i][1]);
+        await expect(cell(1)).toHaveAccessibleName(benchmarks[i][0]);
+        await expect(cell(2)).toHaveAccessibleName(benchmarks[i][1]);
+        const [sp, brk] = (await bars.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().height))).slice(-2);
+        expect(sp / brk).toBeCloseTo(parseFloat(benchmarks[i][0]) / parseFloat(benchmarks[i][1]), 2);
       }
     }
   });

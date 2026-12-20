@@ -1,7 +1,7 @@
 ---
 layout: archive
 title: "Stock Portfolio"
-description: "My individual stock holdings and the percentage each company represents in my stock portfolio."
+description: "The stocks I own, how much of my portfolio each represents, and annual returns for the S&P 500 and Berkshire Hathaway."
 permalink: /stocks/
 author_profile: true
 
@@ -9,9 +9,9 @@ author_profile: true
 # with the company even when monthly rankings change.
 marks:
   BRK.B: "#304f76"
-  NET:   "#eb7c35"
-  AMZN:  "#e6ad3e"
-  AAPL:  "#8594a6"
+  NET:   "#dc6925"
+  AMZN:  "#e1a735"
+  AAPL:  "#7d8b9d"
   V:     "#5c62a9"
   AXP:   "#3286bf"
   ANT:   "#c97158"
@@ -40,10 +40,23 @@ performance:
 <div class="stock-intro">
   <img src="{{ '/images/stock-cherries.webp' | relative_url }}" alt="" width="576" height="384">
   {% include last-updated.html %}
-  <p>I own <strong>{{ chart.holdings.size }} {% if chart.holdings.size == 1 %}stock{% else %}stocks{% endif %}</strong>. The weights reflect their market value and exclude ETFs and cash. This page updates on the first of each month.</p>
+  <p>{% if chart.holdings.size == 1 %}I own <strong>one stock</strong>.{% else %}These are the <strong>{{ chart.holdings.size }} stocks</strong> I own, weighted by market value.{% endif %} I exclude ETFs and cash. The list updates on the first of each month.</p>
 </div>
 
 <div class="stocks">
+  <div class="stock-heading">
+    <h2 id="holdings">Holdings</h2>
+    <nav aria-label="Portfolio charts">
+      <a href="#allocation">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 2.5a7.6 7.6 0 1 0 9 9h-9zM11.5 2v6.5H18A7.6 7.6 0 0 0 11.5 2Z"/></svg>
+        Allocation
+      </a>
+      <a href="#annual-returns">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 17.5h16M4 14V9h2v5M9 14V2.5h2V14M14 14V6h2v8"/></svg>
+        Annual returns
+      </a>
+    </nav>
+  </div>
   <table class="stocks-table stock-holdings">
     <caption class="visually-hidden">Stocks by portfolio weight</caption>
     <thead>
@@ -76,56 +89,14 @@ performance:
   <section class="stock-allocation" aria-labelledby="allocation">
     <h2 id="allocation">Allocation</h2>
     {% if chart.holdings.size > 3 %}
-      <p>My three largest holdings make up <strong>{{ chart.top_three }}</strong> of the portfolio.</p>
+      <p>{{ chart.leaders | array_to_sentence_string | escape }} make up <strong>{{ chart.top_three }}</strong> of the total.</p>
     {% endif %}
     {% include stock-pie.html chart=chart symbols=symbols %}
   </section>
 
   <section class="stock-performance" aria-labelledby="annual-returns">
     <h2 id="annual-returns">Annual returns</h2>
-    <p>My benchmarks are the S&amp;P 500 with dividends reinvested and Berkshire Hathaway’s Class A shares (BRK.A).</p>
-    {% assign history = page.performance | stock_returns: page.series %}
-    <table class="stocks-table stocks-returns" aria-labelledby="annual-returns" aria-describedby="returns-note" style="--zero: {{ history.zero }}">
-      <thead>
-        <tr>
-          <th scope="col">Year</th>
-          {% for series in page.series %}
-            <th scope="col" style="--series: {{ series.color }}">{{ series.label | escape }}</th>
-          {% endfor %}
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in history.rows %}
-          <tr>
-            <th scope="row">
-              {{ row.year }}{% if row.through %} <small>YTD</small>{% endif %}
-              <span class="returns-plot" aria-hidden="true">
-                {% for value in row.returns %}
-                  {% if value.formatted %}
-                    <span style="--series: {{ value.color }}; margin-left: {{ value.start }}; width: {{ value.length }}"></span>
-                  {% endif %}
-                {% endfor %}
-              </span>
-            </th>
-            {% for value in row.returns %}
-              <td>
-                <span class="returns-label" aria-hidden="true">{{ value.label | escape }}</span>
-                {% if value.formatted %}
-                  {{ value.formatted }}
-                {% else %}
-                  <span class="returns-missing" aria-hidden="true">—</span>
-                  <span class="visually-hidden">Not yet reported</span>
-                {% endif %}
-              </td>
-            {% endfor %}
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% assign cutoff = history.rows.last.through %}
-    <p class="small" id="returns-note">
-      Benchmark returns from <a href="https://lt.morningstar.com/1c6qh1t6k9/stockreport/default.aspx?ClientFund=0&amp;CurrencyId=USD&amp;Id=0P0000063T&amp;SecurityToken=0P0000063T%5D3%5D0%5DE0EXG%24XNYS&amp;tab=1">Morningstar</a>{% if cutoff %} through <time datetime="{{ cutoff }}">{{ cutoff | date: "%-d %B %Y" }}</time>{% endif %}.
-      {% if history.missing %}A dash means I haven’t added a return yet.{% endif %}
-    </p>
+    <p>I compare my returns with the S&amp;P 500, including reinvested dividends, and Berkshire Hathaway’s Class A shares (BRK.A).</p>
+    {% include stock-returns.html %}
   </section>
 </div>

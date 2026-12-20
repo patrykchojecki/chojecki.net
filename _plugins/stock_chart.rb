@@ -12,13 +12,17 @@ end
 module StockChart
   RADIUS = 178
 
-  # One scale across all years and series, with a shared zero for losses.
+  # The columns and the table share the same order, values and sign convention.
   # Nil is unpublished. An actual zero still gets a percentage in the table.
   def stock_returns(years, series)
     keys = series.map { |s| s.fetch("key") }
     values = years.flat_map { |year| year.values_at(*keys) }
-    low, high = (values.compact + [0]).minmax
-    scale = high == low ? 0 : 100.0 / (high - low)
+    low, high, step = return_scale(values.compact)
+    scale = 100.0 / (high - low)
+    position = ->(value) { format("%.4f%%", (value - low) * scale) }
+    ticks = low.step(high, step).map do |tick|
+      { "label" => format("%g%%", tick).tr("-", "−"), "position" => position.call(tick), "zero" => tick.zero? }
+    end
     rows = years.map do |year|
       returns = series.map do |item|
         value = year[item["key"]]
@@ -26,13 +30,14 @@ module StockChart
 
         item.merge(
           "formatted" => format(value.zero? ? "%.2f%%" : "%+.2f%%", value).tr("-", "−"),
-          "start" => format("%.4f%%", ([value, 0].min - low) * scale),
-          "length" => format("%.4f%%", value.abs * scale)
+          "start" => position.call([value, 0].min),
+          "length" => format("%.4f%%", value.abs * scale),
+          "negative" => value.negative?
         )
       end
       year.merge("returns" => returns)
     end
-    { "rows" => rows, "zero" => format("%.4f%%", -low * scale), "missing" => values.include?(nil) }
+    { "rows" => rows, "ticks" => ticks, "missing" => values.include?(nil) }
   end
 
   def stock_chart(holdings, marks)
@@ -84,12 +89,25 @@ module StockChart
                         "#{side * 192} #{y} #{side * 211} #{y}"
       end
     end
-    top_three = stocks.first(3).sum { |s| s["weight"] }
-    { "holdings" => stocks, "radius" => RADIUS, "top_three" => format("%.2f%%", top_three),
+    leaders = stocks.first(3)
+    { "holdings" => stocks, "radius" => RADIUS,
+      "top_three" => format("%.2f%%", leaders.sum { |s| s["weight"] }),
+      "leaders" => leaders.map { |s| s["company"].sub(/ \(Class [A-Z]\)\z/, "") },
       "view_box" => "-330 #{-height / 2} 660 #{height}" }
   end
 
   private
+
+  # About four intervals on a 1/2/5 scale, always including the zero line.
+  def return_scale(values)
+    low, high = (values + [0]).minmax
+    return [0, 1, 1] if low == high
+
+    interval = (high - low) / 4.0
+    unit = 10.0**Math.log10(interval).floor
+    step = [1, 2, 5, 10].find { |n| n * unit >= interval } * unit
+    [(low / step).floor * step, (high / step).ceil * step, step]
+  end
 
   # Inscribe a square mark in the sector's largest circle. Always leave
   # smaller slices clear and use the same outside labels for every stock.

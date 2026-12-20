@@ -2,6 +2,16 @@
 
 <!-- start custom head snippets -->
 
+{% if page.url == '/stocks/' %}
+  {% capture stock_styles %}
+    @use "stocks" with (
+      $holding-count: {{ site.data.stocks.holdings.size }},
+      $series: ({{ page.series | map: "key" | join: ", " }})
+    );
+  {% endcapture %}
+  <style>{{ stock_styles | scssify }}</style>
+{% endif %}
+
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍒</text></svg>">
 
 <link rel="me" href="https://www.linkedin.com/in/patryk-chojecki/">
