@@ -473,6 +473,10 @@ test.describe('without JavaScript', () => {
 
   test('cumulative lines and figures compound from the same starting point through YTD', async ({ page }) => {
     await page.goto('/stocks/#cumulative-returns');
+    await expect(page.locator('.stocks > :last-child small')).toHaveText(
+      'These are my personal investments. Nothing on this page constitutes investment advice or represents the views of my employer.'
+    );
+    await expect(page.getByText('Each column shows the compounded return', { exact: false })).toHaveCount(0);
     const annual = page.getByRole('table', { name: 'Annual returns' });
     const totals = page.getByRole('table', { name: 'Cumulative returns' });
     await expect(totals.getByRole('rowheader')).toHaveText(['My Portfolio', 'S&P 500', 'Berkshire Hathaway']);

@@ -458,6 +458,14 @@ $series: () !default;
   & + & { margin-top: 2.5rem; }
 }
 
+.stocks .stock-disclaimer {
+  max-width: none;
+  margin: 1.5rem 0 0;
+  line-height: 1.5;
+
+  small { font-size: $type-size-6; }
+}
+
 // The chart lives in the year headers so the columns always line up with
 // their exact figures, even as the leading column and the text resize.
 .stocks-returns {
