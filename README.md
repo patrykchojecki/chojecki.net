@@ -58,7 +58,7 @@ Pull requests run [Check site](.github/workflows/check.yml), including Cloudflar
 | Location | Contents |
 | --- | --- |
 | [_pages/](./_pages/) | Home/about, CV, Now, projects listing, and other pages |
-| [_journal/](./_journal/) | Monthly notes shared by Now, Lately and the RSS feed |
+| [_journal/](./_journal/) | Monthly notes for Now and the RSS feed |
 | [_portfolio/](./_portfolio/) | Project entries rendered on the projects listing |
 | [_data/](./_data/) | Navigation, profile links, UI labels, stock snapshot, and Xbox preview data |
 | [_config.yml](_config.yml) | Site identity, metadata, collections, and publication settings |
@@ -73,9 +73,9 @@ Read [PRODUCT.md](PRODUCT.md) for content constraints and [DESIGN.md](DESIGN.md)
 
 ## Adding a monthly note
 
-Write a Markdown file in [`_journal/`](./_journal/) named `YYYY-MM.md`. Set `date` in the front matter to the day you wrote it. The [July note](./_journal/2026-07.md) is a minimal example. The first paragraph appears under **Lately**. The full note gets a permanent link at `/now/#YYYY-MM` and the latest 24 notes appear in [the RSS feed](https://chojecki.net/feed.xml). Use root-relative links for site pages. Future dates and entries marked `published: false` stay off the site. The repository itself is public.
+Write a Markdown file in [`_journal/`](./_journal/) named `YYYY-MM.md`. Set `date` in the front matter to the day you wrote it. The [July note](./_journal/2026-07.md) is a minimal example. Use root-relative links for site pages. Future dates and entries marked `published: false` stay off the site. The repository itself is public.
 
-Now also shows the three projects with the most recent `last_modified_at` dates, the latest monthly portfolio changes and Xbox activity. These update separately from the written notes.
+Now shows the newest note and Xbox activity. [The RSS feed](https://chojecki.net/feed.xml) includes the full text of the latest 24 notes. Only the newest entry links to Now.
 
 ## Deployment and maintenance
 

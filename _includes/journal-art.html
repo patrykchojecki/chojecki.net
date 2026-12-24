@@ -2,6 +2,6 @@
   {% assign art = '/images/' | append: include.note.illustration %}
   <picture class="journal-art">
     <source type="image/avif" srcset="{{ art | append: '-324.avif' | relative_url }}">
-    <img src="{{ art | append: '.webp' | relative_url }}" width="576" height="384" alt="" decoding="async"{% if include.lazy %} loading="lazy"{% endif %}>
+    <img src="{{ art | append: '.webp' | relative_url }}" width="576" height="384" alt="" decoding="async">
   </picture>
 {% endif %}

@@ -235,31 +235,31 @@ def local_target(root, url_path, *, html_fallback=False):
     return target
 
 
-def journal_errors(root, now, home):
-    """Keep subscribers, the homepage and the archive on the same notes."""
+def journal_errors(root, now):
+    """Only the newest feed item has a matching note on the Now page."""
     try:
         feed = ElementTree.parse(contained_path(root, root / "feed.xml")).getroot()
     except (OSError, ValueError, ElementTree.ParseError):
         return ["feed.xml: missing or invalid journal feed"]
-    months = [anchor for anchor in now.ids if re.fullmatch(r"\d{4}-\d{2}", anchor)]
+    visible = [anchor for anchor in now.ids if re.fullmatch(r"\d{4}-\d{2}", anchor)]
     items = feed.findall("channel/item")
     errors = []
-    if not months or months != sorted(set(months), reverse=True) or len(items) != min(24, len(months)):
+    try:
+        months = [parsedate_to_datetime(item.findtext("pubDate", "")).strftime("%Y-%m") for item in items]
+    except (ValueError, TypeError):
+        return ["feed.xml: invalid publication date"]
+    if not 1 <= len(items) <= 24 or months != sorted(set(months), reverse=True) or visible != months[:1]:
         return ["feed.xml: expected the latest journal entries, newest first"]
-    if f"/now/#{months[0]}" not in home.references:
-        errors.append("Homepage must link to the latest journal entry")
     for item, month in zip(items, months):
         link = f"https://chojecki.net/now/#{month}"
-        if item.findtext("link") != link or item.findtext("guid") != link:
-            errors.append(f"feed.xml: missing permanent link to {month}")
+        guid = item.find("guid")
+        if guid is None or guid.text != link or guid.get("isPermaLink") != "false":
+            errors.append(f"feed.xml: invalid journal identifier for {month}")
+        if item.findtext("link") != (link if month == months[0] else None):
+            errors.append(f"feed.xml: incorrect link for {month}")
         body = item.findtext("description")
         if not body or any(url.startswith("/") for url in Page(body).references):
             errors.append(f"feed.xml: {month} needs content and absolute links")
-        try:
-            if parsedate_to_datetime(item.findtext("pubDate", "")).strftime("%Y-%m") != month:
-                errors.append(f"feed.xml: incorrect publication month for {month}")
-        except (ValueError, TypeError):
-            errors.append(f"feed.xml: invalid publication date for {month}")
     return errors
 
 
@@ -283,8 +283,8 @@ def check_site(directory):
             errors.append(f"{file.relative_to(root)}: {error}")
             continue
         pages[file] = Page(target.read_text())
-    if root / "now/index.html" in pages and index in pages:
-        errors.extend(journal_errors(root, pages[root / "now/index.html"], pages[index]))
+    if root / "now/index.html" in pages:
+        errors.extend(journal_errors(root, pages[root / "now/index.html"]))
     internal_hosts = {"chojecki.net", "www.chojecki.net", "patrykchojecki.github.io", "localhost", "127.0.0.1"}
 
     for file, page in pages.items():

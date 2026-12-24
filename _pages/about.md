@@ -5,7 +5,7 @@ seo_title: "Patryk Chojecki | Program Manager at 886 Studios"
 description: "I’m Patryk Chojecki, a Program Manager at 886 Studios in Taipei. I focus on investments and work with founders on validation, traction, growth, product development, and fundraising."
 excerpt: "I’m Patryk Chojecki, a Program Manager at 886 Studios in Taipei. I focus on investments and work with founders on validation, traction, growth, product development, and fundraising."
 author_profile: true
-last_modified_at: 2026-10-29
+last_modified_at: 2026-12-24
 redirect_from: 
   - /about/
   - /about.html
@@ -16,8 +16,6 @@ I’m a Program Manager at [886 Studios](https://www.886studios.com/) - a ventur
 Originally from Poland, I’m based in Taipei, where I focus on investments and work with founders on validation, traction, growth, product development, and fundraising.
 
 If you’re building a global business, I’d love to [hear from you](mailto:hi@chojecki.net) 😄.
-
-{% include lately.html %}
 
 ## My Journey
 

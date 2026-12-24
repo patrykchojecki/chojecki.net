@@ -18,8 +18,8 @@ sitemap: false
       {% capture body %}{{ note.text | markdownify }}{% if note.postscript %}{{ note.postscript | markdownify }}{% endif %}{% endcapture %}
       <item>
         <title>{{ note.date | date: "%B %Y" }}</title>
-        <link>{{ url }}</link>
-        <guid>{{ url }}</guid>
+        {% if forloop.first %}<link>{{ url }}</link>{% endif %}
+        <guid isPermaLink="false">{{ url }}</guid>
         <pubDate>{{ note.date | date_to_rfc822 }}</pubDate>
         <description>{{ body | replace: 'href="/', link_prefix | xml_escape }}</description>
       </item>

@@ -28,22 +28,25 @@ class ArtifactTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             checker.check_site(self.root)
 
-    def test_journal_feed_requires_real_entries_and_matching_permalinks(self):
+    def test_journal_feed_links_only_the_current_note(self):
         now = checker.Page('<article id="2026-12"></article>')
-        home = checker.Page('<a href="/now/#2026-12">Read the note</a>')
         link = "https://chojecki.net/now/#2026-12"
-        feed = (f"<rss><channel><item><title>December</title><link>{link}</link><guid>{link}</guid>"
-                "<pubDate>Thu, 24 Dec 2026 00:00:00 +0800</pubDate>"
-                '<description>&lt;a href="https://chojecki.net/stocks/"&gt;Stocks&lt;/a&gt;</description>'
-                "</item></channel></rss>")
+        latest = (f'<item><link>{link}</link><guid isPermaLink="false">{link}</guid>'
+                  "<pubDate>Thu, 24 Dec 2026 00:00:00 +0800</pubDate>"
+                  '<description>&lt;a href="https://chojecki.net/stocks/"&gt;Stocks&lt;/a&gt;</description></item>')
+        older = ('<item><guid isPermaLink="false">https://chojecki.net/now/#2026-07</guid>'
+                 '<pubDate>Tue, 28 Jul 2026 00:00:00 +0800</pubDate><description>July note</description></item>')
+        feed = f"<rss><channel>{latest}{older}</channel></rss>"
         path = self.root / "feed.xml"
         for invalid in ("<rss/>", "broken", feed.replace("2026-12", "2026-11"),
+                        feed.replace(latest, ""), feed.replace(older, latest),
+                        feed.replace(f"<link>{link}</link>", ""), feed.replace(' isPermaLink="false"', ""),
+                        feed.replace(older, older.replace("<item>", f"<item><link>{link}</link>")),
                         feed.replace("24 Dec", "24 Nov"), feed.replace("https://chojecki.net/stocks/", "/stocks/")):
             path.write_text(invalid)
-            self.assertTrue(checker.journal_errors(self.root.resolve(), now, home))
+            self.assertTrue(checker.journal_errors(self.root.resolve(), now))
         path.write_text(feed)
-        self.assertTrue(checker.journal_errors(self.root.resolve(), now, checker.Page("")))
-        self.assertEqual(checker.journal_errors(self.root.resolve(), now, home), [])
+        self.assertEqual(checker.journal_errors(self.root.resolve(), now), [])
 
     def test_sensitive_files_fail_the_deployment_gate(self):
         for name in (
