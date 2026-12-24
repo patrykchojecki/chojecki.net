@@ -5,6 +5,7 @@ import re
 import sys
 from collections import Counter
 from datetime import datetime
+from email.utils import parsedate_to_datetime
 from fnmatch import fnmatchcase
 from html import unescape
 from html.parser import HTMLParser
@@ -234,6 +235,34 @@ def local_target(root, url_path, *, html_fallback=False):
     return target
 
 
+def journal_errors(root, now, home):
+    """Keep subscribers, the homepage and the archive on the same notes."""
+    try:
+        feed = ElementTree.parse(contained_path(root, root / "feed.xml")).getroot()
+    except (OSError, ValueError, ElementTree.ParseError):
+        return ["feed.xml: missing or invalid journal feed"]
+    months = [anchor for anchor in now.ids if re.fullmatch(r"\d{4}-\d{2}", anchor)]
+    items = feed.findall("channel/item")
+    errors = []
+    if not months or months != sorted(set(months), reverse=True) or len(items) != min(24, len(months)):
+        return ["feed.xml: expected the latest journal entries, newest first"]
+    if f"/now/#{months[0]}" not in home.references:
+        errors.append("Homepage must link to the latest journal entry")
+    for item, month in zip(items, months):
+        link = f"https://chojecki.net/now/#{month}"
+        if item.findtext("link") != link or item.findtext("guid") != link:
+            errors.append(f"feed.xml: missing permanent link to {month}")
+        body = item.findtext("description")
+        if not body or any(url.startswith("/") for url in Page(body).references):
+            errors.append(f"feed.xml: {month} needs content and absolute links")
+        try:
+            if parsedate_to_datetime(item.findtext("pubDate", "")).strftime("%Y-%m") != month:
+                errors.append(f"feed.xml: incorrect publication month for {month}")
+        except (ValueError, TypeError):
+            errors.append(f"feed.xml: invalid publication date for {month}")
+    return errors
+
+
 def check_site(directory):
     root = Path(directory).resolve()
     try:
@@ -254,6 +283,8 @@ def check_site(directory):
             errors.append(f"{file.relative_to(root)}: {error}")
             continue
         pages[file] = Page(target.read_text())
+    if root / "now/index.html" in pages and index in pages:
+        errors.extend(journal_errors(root, pages[root / "now/index.html"], pages[index]))
     internal_hosts = {"chojecki.net", "www.chojecki.net", "patrykchojecki.github.io", "localhost", "127.0.0.1"}
 
     for file, page in pages.items():

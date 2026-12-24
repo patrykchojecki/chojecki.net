@@ -3,9 +3,7 @@
     <nav aria-label="Footer">
       <a href="{{ '/sitemap/' | relative_url }}">Sitemap</a>
       <a href="{{ '/terms/' | relative_url }}">Terms &amp; Privacy</a>
-      {% if site.atom_feed.hide != true %}
-        <a href="{{ site.atom_feed.path | default: '/feed.xml' | relative_url }}"><i class="fas fa-rss" aria-hidden="true"></i> {{ site.data.ui-text[site.locale].feed_label | default: "Feed" }}</a>
-      {% endif %}
+      <a href="{{ '/feed.xml' | relative_url }}"><i class="fas fa-rss" aria-hidden="true"></i> RSS</a>
       {% if site.author.mastodon %}
         <a rel="me" href="https://{{ site.author.mastodon }}">Mastodon</a>
       {% endif %}

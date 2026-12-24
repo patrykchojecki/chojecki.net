@@ -20,10 +20,6 @@ words_per_minute         : 160
 future                   : false
 read_more                : "disabled" # if enabled, adds "Read more" links to excerpts
 talkmap_link             : false #change to true to add link to talkmap on talks page
-atom_feed:
-  path                   : # blank (default) uses feed.xml
-feed:
-  posts_limit            : 0 # temporarily hide blog posts from the generated feed
 
 # SEO Related
 google_site_verification :
@@ -200,6 +196,8 @@ kramdown:
 
 # Collections
 collections:
+  journal:
+    output: false
   teaching:
     output: true
     permalink: /:collection/:path/
@@ -289,7 +287,6 @@ timezone: Asia/Taipei # http://en.wikipedia.org/wiki/List_of_tz_database_time_zo
 # Plugins
 plugins:
   - jekyll-sitemap
-  - jekyll-feed
   - jekyll-redirect-from
 
 

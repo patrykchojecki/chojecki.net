@@ -1,0 +1,28 @@
+---
+layout: null
+permalink: /feed.xml
+sitemap: false
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>{{ site.title | xml_escape }} — Now</title>
+    <link>{{ '/now/' | absolute_url | xml_escape }}</link>
+    <atom:link href="{{ '/feed.xml' | absolute_url | xml_escape }}" rel="self" type="application/rss+xml"/>
+    <description>Monthly notes from {{ site.name | xml_escape }} in Taipei.</description>
+    <language>{{ site.locale }}</language>
+    <lastBuildDate>{{ site.data.journal.first.date | date_to_rfc822 }}</lastBuildDate>
+    {% assign link_prefix = '/' | absolute_url | prepend: 'href="' %}
+    {% for note in site.data.journal limit: 24 %}
+      {% assign url = '/now/#' | append: note.month | absolute_url | xml_escape %}
+      {% capture body %}{{ note.text | markdownify }}{% if note.postscript %}{{ note.postscript | markdownify }}{% endif %}{% endcapture %}
+      <item>
+        <title>{{ note.date | date: "%B %Y" }}</title>
+        <link>{{ url }}</link>
+        <guid>{{ url }}</guid>
+        <pubDate>{{ note.date | date_to_rfc822 }}</pubDate>
+        <description>{{ body | replace: 'href="/', link_prefix | xml_escape }}</description>
+      </item>
+    {% endfor %}
+  </channel>
+</rss>

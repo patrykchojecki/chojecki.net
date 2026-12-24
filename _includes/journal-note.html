@@ -1,0 +1,22 @@
+<article class="journal-note" id="{{ include.note.month }}" aria-labelledby="title-{{ include.note.month }}">
+  <header class="journal-header">
+    {% assign heading = "h3" %}{% if include.latest %}{% assign heading = "h2" %}{% endif %}
+    <{{ heading }} id="title-{{ include.note.month }}"><a href="#{{ include.note.month }}"><time datetime="{{ include.note.date }}">{{ include.note.date | date: "%B %Y" }}</time></a></{{ heading }}>
+    {% if include.latest %}
+      <nav aria-label="Journal">
+        {% if site.data.journal.size > 1 %}<a href="#archive">Archive</a>{% endif %}
+        <a href="{{ '/feed.xml' | relative_url }}">RSS</a>
+      </nav>
+    {% endif %}
+  </header>
+  {% include journal-art.html note=include.note lazy=include.lazy %}
+  {{ include.note.text | markdownify }}
+  {% if include.note.postscript %}
+    <div class="journal-ps">
+      {% if include.note.mascot == "cherrycurrency" %}
+        <span class="journal-cherry" aria-hidden="true"></span>
+      {% endif %}
+      {{ include.note.postscript | markdownify }}
+    </div>
+  {% endif %}
+</article>

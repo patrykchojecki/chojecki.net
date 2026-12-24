@@ -441,6 +441,31 @@ test.describe('without JavaScript', () => {
     await expect(page).toHaveURL(/#top$/);
   });
 
+  test('Lately, the month archive and the RSS feed work without JavaScript', async ({ page }) => {
+    await page.goto('/');
+    const link = page.locator('.lately .journal-read');
+    const target = await link.getAttribute('href');
+    expect(target).toMatch(/^\/now\/#\d{4}-\d{2}$/);
+    const lead = await page.locator('.lately > p').innerText();
+    await link.click();
+    await expect(page).toHaveURL(url => url.pathname + url.hash === target);
+    const latest = page.locator('.journal-note').first();
+    await expect(latest).toHaveAttribute('id', target.split('#')[1]);
+    await expect(latest.locator('p').first()).toHaveText(lead);
+    await expect(page.locator('.journal-activity a[href^="/projects/#"]')).toHaveCount(3);
+    await expect(page.locator('.journal-activity a[href^="/stocks/"]')).toHaveCount(1);
+    await expect(page.locator('#xbox-activity-title')).toBeVisible();
+    await expect(page.locator('link[type="application/rss+xml"]')).toHaveAttribute('href', '/feed.xml');
+    await expect(latest.getByRole('link', { name: 'RSS' })).toHaveAttribute('href', '/feed.xml');
+    await latest.getByRole('link', { name: 'Archive' }).click();
+    await expect(page.locator('#archive')).toBeInViewport();
+    const archived = page.locator('.journal-archive .journal-note').first();
+    const month = await archived.getAttribute('id');
+    await archived.locator('h3 a').click();
+    await expect(page).toHaveURL(url => url.hash === '#' + month);
+    await expect(archived).toBeInViewport();
+  });
+
   test('the stock table and pie share a complete allocation', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Stocks', exact: true }).click();

@@ -1,6 +1,7 @@
 ---
 title: "Cherry Currency"
 summary: "An iPhone currency converter that updates your whole list as you type and works offline with saved rates."
+last_modified_at: 2026-12-05
 order: 0
 demo: "/cherrycurrency/"
 image: "/images/projects/cherry-currency.png"

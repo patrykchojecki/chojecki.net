@@ -9,7 +9,7 @@
 <!-- SEO -->
 {% include seo.html %}
 
-<link href="{% if site.atom_feed.path %}{{ site.atom_feed.path }}{% else %}{{ base_path }}/feed.xml{% endif %}" type="application/atom+xml" rel="alternate" title="{{ site.title }} Feed">
+<link href="{{ '/feed.xml' | relative_url }}" type="application/rss+xml" rel="alternate" title="{{ site.title | escape }} — Now">
 <link rel="manifest" href="{{ base_path }}/images/manifest.json">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">

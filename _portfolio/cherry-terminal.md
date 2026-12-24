@@ -1,6 +1,7 @@
 ---
 title: "CherryTerminal"
 summary: "A private portfolio tracker for holdings, cash, watchlists, and a clearer view of what you own."
+last_modified_at: 2026-10-24
 order: 2
 demo: "https://cherry-terminal.pages.dev"
 image: "/images/projects/cherry-terminal.png"
