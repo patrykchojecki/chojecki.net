@@ -74,7 +74,7 @@ performance:
     </thead>
     <tbody>
       {% for stock in chart.holdings %}
-        <tr class="holding-{{ forloop.index }}" style="--slice: {{ stock.color }}; --relative: {{ stock.relative }}">
+        <tr id="holding-{{ stock.ticker | escape }}" class="holding-{{ forloop.index }}" style="--slice: {{ stock.color }}; --relative: {{ stock.relative }}">
           <th scope="row">
             {% include stock-mark.html ticker=stock.ticker %}
             {{ stock.ticker | escape }}
@@ -102,30 +102,56 @@ performance:
   </section>
 
   <section class="stock-changes" aria-labelledby="position-changes">
-    <h2 id="position-changes">Position changes</h2>
+    <div class="stock-changes__heading">
+      <div>
+        <h2 id="position-changes">Position changes</h2>
+        {% if page.next_stock_update %}
+          <p>I'll post my {% if site.data.stocks.history %}next{% else %}first{% endif %} update on <time datetime="{{ page.next_stock_update | date: '%F' }}">{{ page.next_stock_update | date: "%-d %B %Y" }}</time>.</p>
+        {% else %}
+          <p>I update this log on the first of each month.</p>
+        {% endif %}
+      </div>
+      <img src="{{ '/images/stock-calendar.webp' | relative_url }}" alt="" width="320" height="320" loading="lazy">
+    </div>
     {% for month in site.data.stocks.history %}
       <div class="stock-month">
-        <h3><time datetime="{{ month.date | slice: 0, 7 }}">{{ month.date | date: "%B %Y" }}</time></h3>
+        <h3><time datetime="{{ month.date | slice: 0, 7 }}">{{ month.date | date: "%B" }} <span>{{ month.date | date: "%Y" }}</span></time></h3>
         {% if month.changes.size > 0 %}
           <ul role="list">
             {% for change in month.changes %}
               {% assign ticker = change[0] %}
+              {% assign action = change[1] %}
+              {% assign holding = chart.holdings | where: "ticker", ticker | first %}
               {% assign company = page.companies[ticker] %}
-              <li>
-                <span>{{ change[1] | capitalize }} {% if change[1] == "opened" %}a{% else %}my{% endif %} position in</span>
-                <strong style="--slice: {{ company.color | default: 'var(--muted)' }}">
+              <li style="--slice: {{ company.color | default: holding.color | default: 'var(--muted)' }}">
+                <span class="stock-action stock-action--{{ action | escape }}">
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    {% case action %}
+                      {% when 'opened' %}<path d="M10 4v12M4 10h12"/>
+                      {% when 'increased' %}<path d="M5 15 15 5M6 5h9v9"/>
+                      {% when 'reduced' %}<path d="m5 5 10 10M6 15h9V6"/>
+                      {% when 'closed' %}<path d="m5 5 10 10M5 15 15 5"/>
+                    {% endcase %}
+                  </svg>
+                  {{ action | capitalize | escape }}
+                </span>
+                {% capture security %}
                   {% include stock-mark.html ticker=ticker %}
-                  ${{ ticker | escape }}
-                </strong>
+                  <strong>${{ ticker | escape }}</strong>
+                  <span class="stock-company">{{ company.name | default: holding.company | escape }}</span>
+                {% endcapture %}
+                {% if holding %}
+                  <a class="stock-security" href="#holding-{{ ticker | escape }}">{{ security }}<span class="visually-hidden">View current holding</span></a>
+                {% else %}
+                  <span class="stock-security">{{ security }}</span>
+                {% endif %}
               </li>
             {% endfor %}
           </ul>
         {% else %}
-          <p>No position changes.</p>
+          <p>No net changes this month.</p>
         {% endif %}
       </div>
-    {% else %}
-      <p>I update this log on the first of each month.</p>
     {% endfor %}
   </section>
 

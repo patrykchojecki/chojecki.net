@@ -451,16 +451,36 @@ test.describe('without JavaScript', () => {
     const log = page.getByRole('region', { name: 'Position changes' });
     await expect(log).toBeInViewport();
     await expect(page.locator('[aria-labelledby="cumulative-returns"] + .stock-changes + .stock-disclaimer')).toHaveCount(1);
+    await expect.poll(() => log.locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
     const months = await log.locator('h3 time').evaluateAll(nodes => nodes.map(time => time.dateTime));
-    if (!months.length) {
-      await expect(log.getByRole('paragraph')).toHaveText('I update this log on the first of each month.');
+    const heading = log.locator('.stock-changes__heading');
+    const upcoming = heading.locator('time');
+    if (await upcoming.count()) {
+      const last = await page.locator('.stock-intro time').getAttribute('datetime');
+      const due = new Date(last);
+      due.setUTCMonth(due.getUTCMonth() + 1, 1);
+      await expect(upcoming).toHaveAttribute('datetime', due.toISOString().slice(0, 10));
+      await expect(heading).toContainText(months.length ? 'my next update' : 'my first update');
     } else {
-      expect(months).toEqual([...new Set(months)].sort().reverse());
-      for (const row of await log.getByRole('listitem').all()) {
-        const ticker = await row.locator('.stock-mark').getAttribute('data-ticker');
-        await expect(row.locator('strong')).toHaveText('$' + ticker);
-        await expect(row.locator('svg')).toBeVisible();
+      await expect(heading.getByRole('paragraph')).toHaveText('I update this log on the first of each month.');
+    }
+    expect(months).toEqual([...new Set(months)].sort().reverse());
+    for (const row of await log.getByRole('listitem').all()) {
+      const ticker = await row.locator('.stock-mark').getAttribute('data-ticker');
+      await expect(row.locator('strong')).toHaveText('$' + ticker);
+      await expect(row.locator('.stock-mark svg')).toBeVisible();
+      await expect(row.locator('.stock-action svg path')).toBeAttached();
+      if (await page.locator(`[id="holding-${ticker}"]`).count()) {
+        await expect(row.getByRole('link')).toHaveAttribute('href', '#holding-' + ticker);
+      } else {
+        await expect(row.getByRole('link')).toHaveCount(0);
       }
+    }
+    const first = log.getByRole('link').first();
+    if (await first.count()) {
+      await first.focus();
+      await first.press('Enter');
+      await expect(page.locator('.stock-holdings tr:target')).toBeInViewport();
     }
   });
 

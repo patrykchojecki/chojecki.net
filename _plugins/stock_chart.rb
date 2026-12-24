@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "date"
 require "json"
 require "open3"
 require "zlib"
@@ -7,7 +8,15 @@ require "zlib"
 # Keep the visible date, sitemap and structured data on the snapshot's date.
 Jekyll::Hooks.register :site, :post_read do |site|
   page = site.pages.find { |p| p.url == "/stocks/" }
-  page.data["last_modified_at"] = site.data.fetch("stocks").fetch("updated") if page
+  next unless page
+
+  updated = site.data.fetch("stocks").fetch("updated")
+  page.data["last_modified_at"] = updated
+
+  # A delayed export should never promise a date that has already passed.
+  snapshot = Date.iso8601(updated)
+  next_update = Date.new(snapshot.year, snapshot.month, 1).next_month
+  page.data["next_stock_update"] = next_update if next_update > site.time.to_date
 end
 
 # Build the portfolio charts with the same data as their accessible tables.

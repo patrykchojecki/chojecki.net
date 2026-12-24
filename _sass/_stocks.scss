@@ -431,6 +431,11 @@ $series: () !default;
 .stock-holdings tbody tr {
   background-color: color-mix(in srgb, var(--paint) calc(7% * var(--highlight, 0)), transparent);
   transition: background-color 160ms ease;
+
+  &:target {
+    scroll-margin-block-start: 28svh;
+    background-color: color-mix(in srgb, var(--paint) 14%, transparent);
+  }
 }
 
 .stock-pie {
@@ -459,35 +464,55 @@ $series: () !default;
 }
 
 .stock-changes {
-  margin-top: 2.5rem;
-  --mark: 1.65rem;
+  margin-top: 2rem;
+  --mark: 2rem;
 
-  h2 { margin-bottom: 1rem; }
   p, ul { margin: 0; }
+
+  &__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.875rem;
+    border-bottom: 1px solid var(--key);
+
+    img {
+      width: clamp(4.5rem, 17cqi, 6.75rem);
+      height: auto;
+      flex: none;
+    }
+
+    time {
+      font-weight: 600;
+      color: var(--ink);
+    }
+  }
 }
 
 .stock-month {
   display: grid;
-  grid-template-columns: minmax(10rem, 28%) 1fr;
-  gap: 0.5rem 1rem;
-  padding-block: 0.875rem;
-  border-top: 1px solid var(--rule);
-
-  &:last-child { border-bottom: 1px solid var(--rule); }
+  grid-template-columns: minmax(9rem, 24%) minmax(0, 1fr);
+  gap: 0.375rem 1rem;
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--rule);
 
   h3 {
     margin: 0;
     font-size: 1rem;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: -0.01em;
-    line-height: var(--mark);
     break-after: avoid;
+
+    span { color: var(--muted); font-weight: 400; }
   }
+
+  h3, p { align-content: center; align-self: start; min-height: 44px; }
 
   ul {
     display: grid;
-    grid-template-columns: minmax(0, max-content) auto;
-    gap: 0.625rem 0.875rem;
+    grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
+    column-gap: clamp(1.25rem, 5cqi, 3rem);
     padding: 0;
     list-style: none;
   }
@@ -500,24 +525,97 @@ $series: () !default;
     margin: 0;
     break-inside: avoid;
   }
+}
 
-  strong {
-    position: relative;
-    padding-left: calc(var(--mark) + 0.375rem);
-    line-height: var(--mark);
-    letter-spacing: -0.01em;
+.stock-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 500;
+  --accent: #379386;
+
+  &--reduced { --accent: #{$hermes-desaturated}; }
+  &--closed { --accent: var(--muted); }
+
+  svg {
+    width: 1.625rem;
+    height: 1.625rem;
+    padding: 0.1875rem;
+    fill: none;
+    stroke: color-mix(in srgb, var(--accent) 78%, var(--ink));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) 13%, var(--paper));
   }
 }
 
-@container (max-width: 32rem) {
+.stock-month .stock-security {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, max-content) minmax(0, 1fr);
+  justify-items: start;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+  position: relative;
+  padding-left: calc(var(--mark) + 0.625rem);
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: $border-radius;
+
+  strong {
+    position: relative;
+    letter-spacing: -0.01em;
+  }
+
+  .stock-company {
+    font-size: $type-size-6;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+}
+
+// Draw a short stroke under the ticker in its allocation color.
+.stock-month a.stock-security {
+  strong::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: var(--slice);
+    opacity: 0.45;
+    transform-origin: left;
+    transform: rotate(-1deg) scaleY(0.5);
+    transition: opacity 140ms ease, transform 180ms ease-out;
+  }
+
+  &:is(:hover, :focus-visible, :active) strong::after {
+    opacity: 1;
+    transform: rotate(-1deg) scaleY(1.5);
+  }
+}
+
+@container (max-width: 37rem) {
   .stock-month {
     grid-template-columns: minmax(0, 1fr);
+    h3 { min-height: auto; margin: 0.375rem 0 0; }
+    ul { column-gap: 8cqi; }
+  }
+
+  .stock-month .stock-security {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 0;
+    line-height: 1.35;
+    padding-block: 0.5rem;
   }
 }
 
 @container (max-width: 19rem) {
+  .stock-changes__heading img { display: none; }
   .stock-month ul { grid-template-columns: 1fr; }
-  .stock-month li { row-gap: 0.25rem; }
+  .stock-month li + li { margin-top: 0.75rem; }
 }
 
 .stocks .stock-disclaimer {
