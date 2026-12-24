@@ -30,6 +30,22 @@ class LiveTests(unittest.TestCase):
     def audit(self, expected=None):
         return live.audit(self.targets, expected, fetcher=lambda url: self.responses[url])["errors"]
 
+    def test_stock_monitor_reports_http_failures_without_response_bodies(self):
+        for status in (301, 403, 503):
+            with self.subTest(status=status):
+                result = live.audit_stocks(lambda url: (status, {}, b"private-test-field"))
+                self.assertEqual(result["errors"], [f"Stock page returned HTTP {status}."])
+        self.assertIn("non-HTML", live.audit_stocks(lambda url: (200, {}, b""))["errors"][0])
+
+    def test_stock_monitor_checks_page_markup_with_the_deployment_policy(self):
+        def stale_page(url):
+            self.assertEqual(url, "https://chojecki.net/stocks/")
+            return 200, {"Content-Type": "text/html; charset=utf-8"}, b"<html>private-test-field</html>"
+
+        message, = live.audit_stocks(stale_page)["errors"]
+        self.assertIn("overdue", message)
+        self.assertNotIn("private-test-field", message)
+
     def test_healthy_responses(self):
         self.assertEqual(self.audit(), [])
 

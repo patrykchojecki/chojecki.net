@@ -26,4 +26,4 @@ jobs:
           node-version-file: .node-version
 
       - name: Check published dates and yearly reporting
-        run: node scripts/stocks/check-live.mjs
+        run: python3 scripts/check-live-site.py --stock-health --attempts 3

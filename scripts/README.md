@@ -62,7 +62,7 @@ A failed stock check stops the Pages deployment and leaves the verified site liv
 
 - If Google did not receive an acknowledgment, check the private trigger history and retry `publishMonthly` on the first UTC day. Preserve the private baseline. Never backdate a new export.
 - For an accepted export, check the Cloudflare Worker’s scheduled runs. The recovery runs use the staged record. If the upload window or recovery period has passed, reconcile the private baseline and the last public snapshot before the next export.
-- Once the Worker has recovered, dispatch the Cloudflare workflow on `master` or wait for the next six-hour build. Run `node scripts/stocks/check-live.mjs` to verify the public page without credentials.
+- Once the Worker has recovered, dispatch the Cloudflare workflow on `master` or wait for the next six-hour build. Run `python3 scripts/check-live-site.py --stock-health --attempts 3` to verify the public page without credentials.
 - If only the annual review is overdue, [update the three return figures](#page-content) for the same reporting period. This independent reminder leaves monthly deployments running.
 
 ### Setup and rotation

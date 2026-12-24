@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -183,8 +184,31 @@ def audit(targets, expected=None, base_url=None, fetcher=fetch, allow_preview_no
             "limitations": "HTTP and robots checks do not prove verified AI crawler access or indexing."}
 
 
+def audit_stocks(fetcher=fetch):
+    """Use the deployment HTTP client and the same UTC policy as the build."""
+    url = "https://chojecki.net/stocks/"
+    resources, errors = {}, []
+    try:
+        status, headers, body = fetcher(url)
+        content_type = next((v for k, v in headers.items() if k.lower() == "content-type"), "")
+        resources[url] = {"status": status, "content_type": content_type}
+        if status != 200:
+            errors.append(f"Stock page returned HTTP {status}.")
+        elif not content_type.lower().startswith("text/html"):
+            errors.append("Stock page returned a non-HTML response.")
+        else:
+            script = Path(__file__).parent / "stocks" / "check-live.mjs"
+            result = subprocess.run(["node", str(script)], input=body, capture_output=True, timeout=15)
+            if result.returncode:
+                errors.append(result.stdout.decode().strip() or "Stock date validation failed.")
+    except (OSError, URLError, ValueError, subprocess.TimeoutExpired) as error:
+        errors.append(f"Stock check unavailable ({type(error).__name__}).")
+    return {"errors": errors, "resources": resources}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stock-health", action="store_true", help="Only check the public stock dates")
     parser.add_argument("--targets", type=Path, default=TARGETS)
     parser.add_argument("--manifest-dir", type=Path, help="Print a compact build manifest and exit")
     parser.add_argument("--expected-dir", type=Path, help="Compare published metadata with this build")
@@ -206,7 +230,10 @@ def main():
     if args.require_manifest and not expected:
         parser.error("a nonempty build manifest is required")
     for attempt in range(args.attempts):
-        result = audit(targets, expected, args.base_url, allow_preview_noindex=args.allow_preview_noindex)
+        if args.stock_health:
+            result = audit_stocks()
+        else:
+            result = audit(targets, expected, args.base_url, allow_preview_noindex=args.allow_preview_noindex)
         result["attempt"] = attempt + 1
         if not result["errors"] or attempt + 1 == args.attempts:
             break
@@ -215,6 +242,11 @@ def main():
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(result, indent=2) + "\n")
+    if args.stock_health:
+        if result["errors"]:
+            raise SystemExit("::error title=Stock page needs attention::" + result["errors"][0])
+        print("Published holdings, position log and annual reporting period are current.")
+        return
     if result["errors"]:
         raise SystemExit("Live site checks failed:\n" + "\n".join(result["errors"]))
     print(f"Live site checks passed: {len(result['resources'])} resources; HTTP, robots, canonicals, schema and dates.")
