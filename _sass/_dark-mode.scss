@@ -218,15 +218,10 @@ html[data-theme="dark"] {
   }
 
   .social-icons {
-    &.author__urls > li > .fa,
-    .fa-map-marker,
-    .fa-link,
-    .fa-envelope,
-    .fa-key,
-    .fa-graduation-cap,
-    .fa-github {
-      color: $dark-text-secondary-color !important;
-    }
+    .fa,
+    .fas { color: $dark-link-color; }
+
+    .fa-github { color: $dark-text-secondary-color; }
   }
 
   // -------------------------------------------------------------------------

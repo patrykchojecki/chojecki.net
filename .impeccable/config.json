@@ -192,6 +192,15 @@
         ],
         "createdAt": "2026-12-24T11:22:20.099Z",
         "reason": "Codex verified this existing stock color identifies the same company or series across the holdings, charts and change log."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "rgba(0,0,0,.6)",
+        "files": [
+          "_sass/_utilities.scss"
+        ],
+        "createdAt": "2026-12-24T14:16:20.848Z",
+        "reason": "Codex reviewed the existing Skip to main content link in _layouts/default.html. This translucent black shadow separates the keyboard-focus overlay from page content and is independent of the icon palette."
       }
     ]
   }

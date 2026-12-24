@@ -41,7 +41,9 @@
 /* Profile icons supported by the bundled font */
 
 .social-icons {
-  .fa { color: #000; }
+  .fa,
+  .fas { color: $link-color; }
+
   .fa-bluesky { color: $bluesky-color; }
   .fa-dribbble-square { color: $dribbble-color; }
   .fa-facebook-square { color: $facebook-color; }
