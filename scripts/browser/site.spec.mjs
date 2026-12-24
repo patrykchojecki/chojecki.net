@@ -446,6 +446,24 @@ test.describe('without JavaScript', () => {
     expect(weights.reduce((sum, w) => sum + w * 10, 0)).toBe(1000);
   });
 
+  test('monthly position changes follow cumulative returns and precede the disclaimer', async ({ page }) => {
+    await page.goto('/stocks/#position-changes');
+    const log = page.getByRole('region', { name: 'Position changes' });
+    await expect(log).toBeInViewport();
+    await expect(page.locator('[aria-labelledby="cumulative-returns"] + .stock-changes + .stock-disclaimer')).toHaveCount(1);
+    const months = await log.locator('h3 time').evaluateAll(nodes => nodes.map(time => time.dateTime));
+    if (!months.length) {
+      await expect(log.getByRole('paragraph')).toHaveText('I update this log on the first of each month.');
+    } else {
+      expect(months).toEqual([...new Set(months)].sort().reverse());
+      for (const row of await log.getByRole('listitem').all()) {
+        const ticker = await row.locator('.stock-mark').getAttribute('data-ticker');
+        await expect(row.locator('strong')).toHaveText('$' + ticker);
+        await expect(row.locator('svg')).toBeVisible();
+      }
+    }
+  });
+
   test('annual returns compare the portfolio with both benchmarks', async ({ page }) => {
     await page.goto('/stocks/');
     await page.getByRole('link', { name: 'Annual returns' }).click();

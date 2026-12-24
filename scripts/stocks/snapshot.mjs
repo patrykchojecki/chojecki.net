@@ -33,16 +33,34 @@ export function validateWeights(weights) {
   return weights;
 }
 
-export function validateUpload(input, today) {
-  requireValid(fields(input, ['date', 'weights']) && input.date === today);
-  return validateWeights(input.weights);
+// At most 100 current and 100 former holdings. The publisher may describe
+// a change, but cannot attach a quantity, price, message or earlier history.
+function validateChanges(changes, current) {
+  requireValid(Array.isArray(changes) && changes.length <= 200);
+  const seen = new Set();
+  for (const pair of changes) {
+    requireValid(Array.isArray(pair) && pair.length === 2);
+    const [symbol, action] = pair;
+    requireValid(typeof symbol === 'string' && ticker.test(symbol) && !seen.has(symbol));
+    requireValid(['opened', 'increased', 'reduced', 'closed'].includes(action));
+    if (current) requireValid(current.has(symbol) === (action !== 'closed'));
+    seen.add(symbol);
+  }
+  return changes;
 }
 
-// Only the public date, names, tickers and tenths may be persisted or rendered.
-// Rebuild layout values exclusively from those tenths at each trust boundary.
+export function validateUpload(input, today) {
+  requireValid(fields(input, ['date', 'weights', 'changes']) && input.date === today);
+  const weights = validateWeights(input.weights);
+  const changes = validateChanges(input.changes, new Set(weights.map(([symbol]) => symbol)));
+  return { weights, changes };
+}
+
+// The original seed has no history. Once the first monthly export arrives,
+// its newest entry must always match the holdings date, even in a quiet month.
 export function publicSnapshot(input, today) {
-  requireValid(fields(input, ['updated', 'holdings']));
-  const { updated, holdings } = input;
+  requireValid(fields(input, ['updated', 'holdings']) || fields(input, ['updated', 'holdings', 'history']));
+  const { updated, holdings, history } = input;
   requireValid(typeof updated === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(updated) && updated <= today &&
     Number.isFinite(Date.parse(updated)) && new Date(updated).toISOString().slice(0, 10) === updated);
   requireValid(Array.isArray(holdings));
@@ -51,7 +69,19 @@ export function publicSnapshot(input, today) {
     requireValid(typeof stock.company === 'string' && companyName.test(stock.company) && !excluded.test(stock.company));
     return [stock.ticker, stock.weight];
   }));
-  return { updated, holdings: holdings.map(({ ticker, company, weight }) => ({ ticker, company, weight })) };
+  const snapshot = { updated, holdings: holdings.map(({ ticker, company, weight }) => ({ ticker, company, weight })) };
+  if (Object.hasOwn(input, 'history')) {
+    requireValid(Array.isArray(history) && history.length > 0);
+    const current = new Set(holdings.map(stock => stock.ticker));
+    snapshot.history = history.map((entry, index) => {
+      requireValid(fields(entry, ['date', 'changes']));
+      const { date, changes } = entry;
+      requireValid(typeof date === 'string' && /^\d{4}-(0[1-9]|1[0-2])-01$/.test(date));
+      requireValid(index === 0 ? date === updated : date < history[index - 1].date);
+      return { date, changes: validateChanges(changes, index === 0 ? current : null) };
+    });
+  }
+  return snapshot;
 }
 
 export function withLayout(snapshot) {

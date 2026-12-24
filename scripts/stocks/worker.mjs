@@ -48,6 +48,13 @@ async function resolveHoldings(weights, updated) {
   return publicSnapshot({ updated, holdings }, updated);
 }
 
+function checkPrevious(current, changes) {
+  const previous = new Set(current.holdings.map(stock => stock.ticker));
+  for (const [ticker, action] of changes) {
+    if (previous.has(ticker) !== (action !== 'opened')) throw new Error('Inconsistent change');
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -70,15 +77,21 @@ export default {
     // Only the first day can stage a new allocation. /validate tests the
     // exact same input and credentials without touching either KV record.
     if (url.pathname === '/publish' && !today.endsWith('-01')) return empty(404);
-    let weights;
+    let upload;
     try {
-      weights = validateUpload(await readJson(request, 4096), today);
+      upload = validateUpload(await readJson(request, 8192), today);
     } catch {
       return empty(400);
     }
     try {
-      const next = await resolveHoldings(weights, today);
+      const next = await resolveHoldings(upload.weights, today);
       if (url.pathname === '/publish') {
+        // Check before acknowledging the upload, since Google advances its
+        // private comparison point on success. A replay cannot amend a day.
+        const current = publicSnapshot(JSON.parse(await env.STOCKS.get(key)), today);
+        if (current.updated === today) return empty(204);
+        checkPrevious(current, upload.changes);
+        next.history = [{ date: today, changes: upload.changes }];
         await env.STOCKS.put(pending, JSON.stringify(next), { expirationTtl: 86400 });
       }
       return empty(204);
@@ -93,10 +106,14 @@ export default {
     const today = day(controller.scheduledTime);
     if (!today.endsWith('-01')) return;
     try {
-      const current = await env.STOCKS.get(key);
-      if (current && publicSnapshot(JSON.parse(current), today).updated === today) return;
+      const current = publicSnapshot(JSON.parse(await env.STOCKS.get(key)), today);
+      if (current.updated === today) return;
       const next = publicSnapshot(JSON.parse(await env.STOCKS.get(pending)), today);
-      if (next.updated !== today) throw new Error('Stale export');
+      if (next.updated !== today || next.history?.length !== 1) throw new Error('Stale export');
+      checkPrevious(current, next.history[0].changes);
+      // Commit the new holdings and log in one write. Only keep quiet months
+      // while they are current, so long stretches without trades stay compact.
+      next.history.push(...(current.history ?? []).filter(month => month.changes.length));
       await env.STOCKS.put(key, JSON.stringify(next));
     } catch {
       throw new Error('Monthly export unavailable or invalid. Retained the previous snapshot.');

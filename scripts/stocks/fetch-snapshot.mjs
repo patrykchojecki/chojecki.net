@@ -10,7 +10,8 @@ export async function fetchSnapshot(token, request = fetch) {
   });
   if (response.status !== 200) throw new Error('Snapshot unavailable');
 
-  const { allocation, ...input } = await readJson(response, 65536);
+  // Leave room for the monthly action history alongside the current chart.
+  const { allocation, ...input } = await readJson(response, 1024 * 1024);
   const snapshot = publicSnapshot(input, new Date().toISOString().slice(0, 10));
   // Do not trust remote SVG coordinates or attributes. Only a chart derived
   // from these exact public percentages may be used by the static renderer.

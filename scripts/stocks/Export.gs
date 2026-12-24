@@ -7,7 +7,7 @@ const approved = new Set(['BRK.B', 'NET', 'AMZN', 'AAPL', 'V', 'AXP', 'ANT', 'UB
 const excluded = /\b(?:ETF|ETN|UCITS|fund|Vanguard|iShares|SPDR|warrants?|bonds?|debentures?)\b|^cash(?: balance)?$/i;
 
 function prepareExport() {
-  const count = readWeights_().length;
+  const count = readPortfolio_().weights.length;
   const properties = PropertiesService.getUserProperties();
   let token = properties.getProperty('publisher');
   if (!token) {
@@ -45,24 +45,53 @@ function publishMonthly() {
 }
 
 function sendWeights_(publish) {
-  const token = PropertiesService.getUserProperties().getProperty('publisher');
+  const properties = PropertiesService.getUserProperties();
+  const token = properties.getProperty('publisher');
   if (!token) throw new Error('Run prepareExport first.');
-  const payload = JSON.stringify({ date: new Date().toISOString().slice(0, 10), weights: readWeights_() });
+  const date = new Date().toISOString().slice(0, 10);
+  const baseline = JSON.parse(properties.getProperty('positionBaseline') || 'null');
+  // A second run after a successful upload must not replace the staged
+  // changes with an empty comparison against the same day's positions.
+  if (publish && baseline && baseline.published === date) return;
+  const { weights, positions } = readPortfolio_();
+  const changes = baseline ? positionChanges_(baseline.positions, positions) : [];
+  const payload = JSON.stringify({ date, weights, changes });
   const result = UrlFetchApp.fetch(endpoint + (publish ? '/publish' : '/validate'), {
     method: 'post', contentType: 'application/json', payload,
     headers: { Authorization: 'Bearer ' + token },
     followRedirects: false, muteHttpExceptions: true,
   });
   if (result.getResponseCode() !== 204) throw new Error('Stock export rejected.');
+  // Seed once during setup. Subsequent validations must not move the baseline.
+  // Quantities stay in the owner's private user properties, never in the payload.
+  if (publish || !baseline) {
+    properties.setProperty('positionBaseline', JSON.stringify({ positions, published: publish ? date : null }));
+  }
 }
 
-function readWeights_() {
+function positionChanges_(before, after) {
+  const changes = [];
+  for (const [ticker, position] of Object.entries(after)) {
+    if (!position || before[ticker] === 0 || position === before[ticker]) continue;
+    if (before[ticker] === undefined) changes.push([ticker, 'opened']);
+    else changes.push([ticker, position > before[ticker] ? 'increased' : 'reduced']);
+  }
+  for (const [ticker, position] of Object.entries(before)) {
+    if (position && after[ticker] === undefined) changes.push([ticker, 'closed']);
+  }
+  const order = ['opened', 'increased', 'reduced', 'closed'];
+  return changes.sort(([a, first], [b, second]) =>
+    order.indexOf(first) - order.indexOf(second) || a.localeCompare(b));
+}
+
+function readPortfolio_() {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Portfolio');
   const end = sheet.getLastRow();
   if (end < 3 || end > 10000) throw new Error('Unexpected portfolio size.');
-  const symbols = sheet.getRange('B2:C' + end).getValues();
+  const symbols = sheet.getRange('B2:D' + end).getValues();
   const weights = sheet.getRange('J2:J' + end).getValues();
-  if (symbols[0][0] !== 'TICKER' || symbols[0][1] !== 'INSTRUMENT' || weights[0][0] !== 'WEIGHT') {
+  if (symbols[0][0] !== 'TICKER' || symbols[0][1] !== 'INSTRUMENT' ||
+      symbols[0][2] !== 'POSITION' || weights[0][0] !== 'WEIGHT') {
     throw new Error('Unexpected portfolio columns.');
   }
   const seen = new Set();
@@ -70,23 +99,30 @@ function readWeights_() {
   let directory;
   let total = 0;
   for (let i = 1; i < symbols.length; i++) {
-    const [ticker, instrument] = symbols[i];
+    const [ticker, instrument, position] = symbols[i];
     const weight = weights[i][0];
     if (ticker === '') continue;
     if (typeof ticker !== 'string' || seen.has(ticker) || typeof instrument !== 'string' || !instrument ||
         !Number.isFinite(weight) || weight < 0 || weight > 1) throw new Error('Invalid portfolio row.');
     seen.add(ticker);
     total += weight;
-    if (!weight || excluded.test(instrument)) continue;
+    if (excluded.test(instrument) || (!weight && !position)) continue;
     if (!approved.has(ticker)) {
       if (!directory) directory = listings_();
       if (!directory.has(ticker)) throw new Error('Unclassified instrument.');
       if (!directory.get(ticker)) continue;
     }
-    stocks.push({ ticker, weight });
+    if (!weight || !Number.isFinite(position) || position <= 0) throw new Error('Invalid stock position.');
+    stocks.push({ ticker, weight, position });
   }
   if (Math.abs(total - 1) > 0.000001 || !stocks.length) throw new Error('Incomplete portfolio.');
-  return roundedWeights_(stocks);
+  const rounded = roundedWeights_(stocks);
+  const shown = new Set(rounded.map(([ticker]) => ticker));
+  // Zero here means held but too small to display. Crossing the rounding
+  // threshold is neither opening nor closing a position.
+  const positions = Object.fromEntries(stocks.map(({ ticker, position }) =>
+    [ticker, shown.has(ticker) ? position : 0]));
+  return { weights: rounded, positions };
 }
 
 // Request the full US listing directory. No spreadsheet data goes to Nasdaq.

@@ -4,8 +4,10 @@ on:
   push:
     branches: ["master"]
   schedule:
-    # Refresh the OpenXBL snapshot every six hours.
+    # Refresh Xbox activity and the stock snapshot every six hours.
     - cron: "17 */6 * * *"
+    # Also pick up the stock Worker's final 20:00 UTC retry on the first.
+    - cron: "17 21 1 * *"
   workflow_dispatch:
 
 permissions:

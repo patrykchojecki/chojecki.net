@@ -76,13 +76,7 @@ performance:
       {% for stock in chart.holdings %}
         <tr class="holding-{{ forloop.index }}" style="--slice: {{ stock.color }}; --relative: {{ stock.relative }}">
           <th scope="row">
-            <span class="stock-mark" aria-hidden="true" data-ticker="{{ stock.ticker | escape }}">
-              {% if stock.mark %}
-                <svg width="32" height="32"><use href="{{ symbols }}#{{ stock.mark }}"></use></svg>
-              {% else %}
-                <svg width="32" height="32" viewBox="0 0 32 32"><text x="16" y="21" text-anchor="middle">{{ stock.ticker | slice: 0 | escape }}</text></svg>
-              {% endif %}
-            </span>
+            {% include stock-mark.html ticker=stock.ticker %}
             {{ stock.ticker | escape }}
           </th>
           <td>{{ stock.company | escape }}</td>
@@ -105,6 +99,34 @@ performance:
   <section class="stock-performance" aria-labelledby="cumulative-returns">
     <h2 id="cumulative-returns">Cumulative returns</h2>
     {% include stock-returns.html heading="cumulative-returns" cumulative=true %}
+  </section>
+
+  <section class="stock-changes" aria-labelledby="position-changes">
+    <h2 id="position-changes">Position changes</h2>
+    {% for month in site.data.stocks.history %}
+      <div class="stock-month">
+        <h3><time datetime="{{ month.date | slice: 0, 7 }}">{{ month.date | date: "%B %Y" }}</time></h3>
+        {% if month.changes.size > 0 %}
+          <ul role="list">
+            {% for change in month.changes %}
+              {% assign ticker = change[0] %}
+              {% assign company = page.companies[ticker] %}
+              <li>
+                <span>{{ change[1] | capitalize }} {% if change[1] == "opened" %}a{% else %}my{% endif %} position in</span>
+                <strong style="--slice: {{ company.color | default: 'var(--muted)' }}">
+                  {% include stock-mark.html ticker=ticker %}
+                  ${{ ticker | escape }}
+                </strong>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>No position changes.</p>
+        {% endif %}
+      </div>
+    {% else %}
+      <p>I update this log on the first of each month.</p>
+    {% endfor %}
   </section>
 
   <p class="stock-disclaimer"><small>These are my personal investments. Nothing on this page constitutes investment advice or represents the views of my employer.</small></p>

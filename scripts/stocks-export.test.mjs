@@ -15,8 +15,9 @@ function publisher(rows, listings = '', clock = Date) {
     getLastRow: () => rows.length + 2,
     getRange(range) {
       switch (range) {
-        case 'B2:C' + this.getLastRow():
-          return { getValues: () => [['TICKER', 'INSTRUMENT'], ...rows.map(([t, name]) => [t, name])] };
+        case 'B2:D' + this.getLastRow():
+          return { getValues: () => [['TICKER', 'INSTRUMENT', 'POSITION'],
+            ...rows.map(([t, name, weight, position = weight ? 1 : 0]) => [t, name, position])] };
         case 'J2:J' + this.getLastRow():
           return { getValues: () => [['WEIGHT'], ...rows.map(row => [row[2]])] };
         default: throw new Error('Disallowed range');
@@ -34,7 +35,7 @@ function publisher(rows, listings = '', clock = Date) {
       }
       assert.match(url, /^https:\/\/chojecki-stock-snapshot\.patryk-chojecki\.workers\.dev\/(validate|publish)$/);
       calls.push({ url, ...args });
-      return { getResponseCode: () => 204 };
+      return { getResponseCode: () => ctx.status };
     } },
     Utilities: {
       getUuid: randomUUID, DigestAlgorithm: { SHA_256: 'sha256' },
@@ -54,13 +55,13 @@ function publisher(rows, listings = '', clock = Date) {
         create() { triggers.push(this); },
       }),
     },
-    console: { log: input => logs.push(input) },
+    status: 204, console: { log: input => logs.push(input) },
   });
   vm.runInContext(source, ctx);
   return { ctx, calls, logs, properties, triggers };
 }
 
-test('the private export sends only rounded stocks and a date, never workbook data or funds', () => {
+test('the first validation seeds a private baseline without reporting any trades', () => {
   const { ctx, calls, logs, properties, triggers } = publisher([
     ['EX:INDEX', 'Example UCITS ETF', 0.5], ['USD', 'Cash balance', 0.1],
     ['NET', 'Private cell text', 0.123456], ['AAPL', 'Apple', 0.276544], ['AMZN', 'Sold', 0],
@@ -79,19 +80,19 @@ test('the private export sends only rounded stocks and a date, never workbook da
   assert.equal(calls[0].headers.Authorization, 'Bearer ' + token);
   assert.ok(calls[0].url.endsWith('/validate'));
   assert.deepEqual(JSON.parse(calls[0].payload), {
-    date: new Date().toISOString().slice(0, 10), weights: [['AAPL', 69.1], ['NET', 30.9]],
+    date: new Date().toISOString().slice(0, 10), weights: [['AAPL', 69.1], ['NET', 30.9]], changes: [],
   });
 });
 
 test('rounding to tenths conserves the total and generates no hidden precision', () => {
   const { ctx } = publisher([['AAPL', 'Apple', 1 / 3], ['NET', 'Cloudflare', 1 / 3], ['AMZN', 'Amazon', 1 / 3]]);
-  assert.deepEqual(Array.from(ctx.readWeights_(), row => row[1]), [33.4, 33.3, 33.3]);
+  assert.deepEqual(Array.from(ctx.readPortfolio_().weights, row => row[1]), [33.4, 33.3, 33.3]);
   const publicWeights = initial.holdings.map(h => h.weight * 10);
   assert.ok(publicWeights.every(Number.isInteger));
   assert.equal(publicWeights.reduce((a, b) => a + b), 1000);
 });
 
-test('only the rounded weights affect monthly exports and chart geometry', () => {
+test('price changes and fund weights alone do not generate position changes', () => {
   let now = '2026-12-31T23:59:59Z';
   class Clock extends Date {
     constructor() { super(now); }
@@ -111,7 +112,8 @@ test('only the rounded weights affect monthly exports and chart geometry', () =>
     assert.equal(calls.length, 1);
     assert.ok(calls[0].url.endsWith('/publish'));
     const { payload } = calls[0];
-    const weights = validateUpload(JSON.parse(payload), '2027-01-01');
+    const { weights, changes } = validateUpload(JSON.parse(payload), '2027-01-01');
+    assert.deepEqual(changes, []);
     const holdings = weights.map(([ticker, weight]) => ({ ticker, weight }));
     return { payload, allocation: withLayout({ holdings }).allocation };
   });
@@ -119,15 +121,67 @@ test('only the rounded weights affect monthly exports and chart geometry', () =>
   assert.deepEqual(JSON.parse(outputs[0].payload).weights, [['NET', 60], ['V', 40]]);
 });
 
+test('position changes use private quantities even when weights move in the opposite direction', () => {
+  let now = '2026-12-24T11:00:00Z';
+  class Clock extends Date { constructor() { super(now); } }
+  const rows = [
+    ['AAPL', 'Apple', 0.3, 111.125], ['NET', 'Cloudflare', 0.3, 222],
+    ['V', 'Visa', 0.2, 333], ['NKE', 'Nike', 0.2, 444],
+  ];
+  const { ctx, calls, properties, logs } = publisher(rows, '', Clock);
+  ctx.prepareExport();
+  ctx.enableMonthlyExport();
+  const baseline = properties.get('positionBaseline');
+  rows.splice(0, rows.length,
+    ['UBS', 'UBS Group', 0.1, 555], ['AAPL', 'Apple', 0.2, 111.25],
+    ['NET', 'Cloudflare', 0.4, 221], ['V', 'Visa', 0.3, 333],
+    ['NKE', 'Nike', 0, 0], ['FUND', 'Example ETF', 0, 0]);
+  ctx.enableMonthlyExport();
+  assert.equal(properties.get('positionBaseline'), baseline);
+  now = '2027-01-01T02:05:00Z';
+  ctx.status = 503;
+  assert.throws(() => ctx.sendWeights_(true), /rejected/);
+  assert.equal(properties.get('positionBaseline'), baseline);
+  ctx.status = 204;
+  ctx.publishMonthly();
+  const expected = {
+    date: '2027-01-01', weights: [['NET', 40], ['V', 30], ['AAPL', 20], ['UBS', 10]],
+    changes: [['UBS', 'opened'], ['AAPL', 'increased'], ['NET', 'reduced'], ['NKE', 'closed']],
+  };
+  assert.deepEqual(JSON.parse(calls.at(-1).payload), expected);
+  validateUpload(expected, expected.date);
+  assert.doesNotMatch(JSON.stringify(logs), /111\.25|111\.125/);
+  ctx.publishMonthly();
+  assert.equal(calls.length, 4);
+  now = '2027-02-01T02:05:00Z';
+  rows[0][2] = 0.25;
+  rows[1][2] = 0.05;
+  ctx.publishMonthly();
+  assert.deepEqual(JSON.parse(calls.at(-1).payload).changes, []);
+});
+
+test('crossing the rounding threshold in either direction is not a trade', () => {
+  const rows = [['V', 'Visa', 0.99999, 12], ['NET', 'Cloudflare', 0.00001, 1]];
+  const { ctx, calls } = publisher(rows);
+  ctx.prepareExport();
+  ctx.enableMonthlyExport();
+  rows[0][2] = 0.00001;
+  rows[1][2] = 0.99999;
+  ctx.sendWeights_(true);
+  assert.deepEqual(JSON.parse(calls.at(-1).payload).changes, []);
+});
+
 test('a new listing is classified before leaving Google, even when a fund omits ETF from its name', () => {
   const { ctx } = publisher([['QQQ', 'Example Trust', 0.75], ['MSFT', 'Untrusted text', 0.25]],
     'Y|QQQ|Example Trust|Q|G|Y|100|N|N\nY|MSFT|Microsoft Corporation - Common Stock|Q|Q|N|40|N|N');
-  assert.deepEqual(JSON.parse(JSON.stringify(ctx.readWeights_())), [['MSFT', 100]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.readPortfolio_().weights)), [['MSFT', 100]]);
 });
 
 test('invalid, unclassified or incomplete input never reaches the Worker', () => {
   for (const data of [
     [['NET', 'Cloudflare', null]], [['NET', 'Cloudflare', 0.8]],
+    [['NET', 'Cloudflare', 1, null]], [['NET', 'Cloudflare', 1, -3]],
+    [['V', 'Visa', 1, 12], ['NET', 'Missing quote', 0, 1]],
     [['NET', 'Cloudflare', 0.5], ['NET', 'Cloudflare', 0.5]],
     [['EX:INDEX', 'Example ETF', 1]], [['UNKNOWN', 'Unknown', 1]],
   ]) {

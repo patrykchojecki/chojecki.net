@@ -31,15 +31,17 @@ Do not switch DNS until the Cloudflare deployment passes the preview gate.
 - Pages project: `chojecki-net` (Direct Upload, production branch `master`).
 - Production Pages origin: `https://chojecki-net.pages.dev`.
 - Verification preview: `https://verification.chojecki-net.pages.dev`.
-- Workflow: `.github/workflows/cloudflare.yml` (pushes to `master`, the existing
-  six-hour schedule, and manual runs). GitHub Pages is manual rollback only.
+- Workflow: `.github/workflows/cloudflare.yml` (pushes to `master`, every six
+  hours, 21:17 UTC on the first of each month, and manual runs). GitHub Pages
+  is manual rollback only.
 - Repository variable `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID.
 - Repository secret `CLOUDFLARE_API_TOKEN`: a token limited to **Account →
   Cloudflare Pages → Edit** for the owner's account. It needs no DNS access.
 - Repository variable `CLOUDFLARE_CUSTOM_DOMAIN_ACTIVE`: `true`, enabling
   additional production-domain checks after every deployment.
 - `OPENXBL_API_KEY` remains in GitHub; the build fetches activity before upload.
-- Wrangler is pinned to `4.156.1`; no Pages Functions or Workers are deployed.
+- Wrangler is pinned to `4.156.1`. The Pages build is static. Deploy the
+  [stock snapshot Worker](../README.md#stock-portfolio) separately.
 
 For a manual local upload, first build and validate the site, then run:
 

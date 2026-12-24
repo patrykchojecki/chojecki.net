@@ -93,6 +93,105 @@
         ],
         "createdAt": "2026-12-20T14:01:57.692Z",
         "reason": "Codex reviewed the stock SVG at 320px and 390px. Its 28-unit cap renders at 12.4px to 15.4px on these phones, matching the label and body type scale after viewBox scaling."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#304f76",
+        "files": [
+          "_pages/stocks.html"
+        ],
+        "createdAt": "2026-12-24T11:22:19.647Z",
+        "reason": "Codex verified this existing stock color identifies the same company or series across the holdings, charts and change log."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#dc6925",
+        "files": [
+          "_pages/stocks.html"
+        ],
+        "createdAt": "2026-12-24T11:22:19.693Z",
+        "reason": "Codex verified this existing stock color identifies the same company or series across the holdings, charts and change log."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#e1a735",
+        "files": [
+          "_pages/stocks.html"
+        ],
+        "createdAt": "2026-12-24T11:22:19.738Z",
+        "reason": "Codex verified this existing stock color identifies the same company or series across the holdings, charts and change log."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#7d8b9d",
+        "files": [
+          "_pages/stocks.html"
+        ],
+        "createdAt": "2026-12-24T11:22:19.784Z",
+        "reason": "Codex verified this existing stock color identifies the same company or series across the holdings, charts and change log."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#5c62a9",
+        "files": [
+          "_pages/stocks.html"
+        ],
+        "createdAt": "2026-12-24T11:22:19.829Z",
+        "reason": "Codex verified this existing stock color identifies the same company or series across the holdings, charts and change log."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#3286bf",
+        "files": [
+          "_pages/stocks.html"
+        ],
+        "createdAt": "2026-12-24T11:22:19.873Z",
+        "reason": "Codex verified this existing stock color identifies the same company or series across the holdings, charts and change log."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#c97158",
+        "files": [
+          "_pages/stocks.html"
+        ],
+        "createdAt": "2026-12-24T11:22:19.918Z",
+        "reason": "Codex verified this existing stock color identifies the same company or series across the holdings, charts and change log."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#d44e47",
+        "files": [
+          "_pages/stocks.html"
+        ],
+        "createdAt": "2026-12-24T11:22:19.963Z",
+        "reason": "Codex verified this existing stock color identifies the same company or series across the holdings, charts and change log."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#379386",
+        "files": [
+          "_pages/stocks.html"
+        ],
+        "createdAt": "2026-12-24T11:22:20.007Z",
+        "reason": "Codex verified this existing stock color identifies the same company or series across the holdings, charts and change log."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#5094ac",
+        "files": [
+          "_pages/stocks.html"
+        ],
+        "createdAt": "2026-12-24T11:22:20.054Z",
+        "reason": "Codex verified this existing stock color identifies the same company or series across the holdings, charts and change log."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#a74b69",
+        "files": [
+          "_pages/stocks.html"
+        ],
+        "createdAt": "2026-12-24T11:22:20.099Z",
+        "reason": "Codex verified this existing stock color identifies the same company or series across the holdings, charts and change log."
       }
     ]
   }

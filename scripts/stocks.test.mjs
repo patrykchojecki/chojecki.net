@@ -12,11 +12,14 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 const read = randomBytes(32).toString('hex');
 const write = randomBytes(48).toString('hex');
 const previous = { updated: '2026-12-01', holdings: [{ ticker: 'NET', company: 'Cloudflare', weight: 100 }] };
-const upload = { date: '2027-01-01', weights: [['AMZN', 70.1], ['AAPL', 29.9]] };
+const upload = {
+  date: '2027-01-01', weights: [['AMZN', 70.1], ['AAPL', 29.9]],
+  changes: [['AMZN', 'opened'], ['AAPL', 'opened'], ['NET', 'closed']],
+};
 const next = { updated: upload.date, holdings: [
   { ticker: 'AMZN', company: 'Amazon', weight: 70.1 },
   { ticker: 'AAPL', company: 'Apple', weight: 29.9 },
-] };
+], history: [{ date: upload.date, changes: upload.changes }] };
 const scheduledTime = Date.UTC(2027, 0, 1, 4);
 
 function setup(t, at = scheduledTime) {
@@ -116,6 +119,7 @@ test('only the current UTC export reaches the scheduled snapshot and monthly ret
   assert.deepEqual(await saved.json(), { ...next, allocation: allocationLayout([70.1, 29.9]) });
   assert.equal(fetch.mock.callCount(), 0);
   kv.delete('next-stocks.json');
+  assert.equal((await send('/publish', write, upload)).status, 204);
   await worker.scheduled({ scheduledTime: Date.UTC(2027, 0, 1, 8) }, env);
   assert.equal(env.STOCKS.put.mock.callCount(), 2);
 });
@@ -123,11 +127,14 @@ test('only the current UTC export reaches the scheduled snapshot and monthly ret
 test('uploads reject malformed, oversized, stale, duplicate and private data without echoing it', async t => {
   const { send, env } = setup(t);
   for (const bad of [
-    null, '{', ' '.repeat(4100), { ...upload, date: '2026-12-01' }, { ...upload, shares: 11 },
-    { date: upload.date, weights: [['NET', 100, 'private']] },
+    null, '{', ' '.repeat(8200), { ...upload, date: '2026-12-01' }, { ...upload, shares: 11 },
+    { ...upload, weights: [['NET', 100, 'private']] }, { ...upload, history: next.history },
+    ...[null, [['NET', 'sold']], [['NET', 'closed', 123]], [['<script>', 'closed']],
+      [['AAPL', 'opened'], ['AAPL', 'increased']], [['AMZN', 'closed']], [['V', 'increased']]]
+      .map(changes => ({ ...upload, changes })),
     ...[[], [['NET', 60], ['NET', 40]], [['NET', 99.9]], [['NET', '100']], [['NET', 101], ['V', -1]],
       [['NET', 90.01], ['V', 9.99]], [['<script>', 100]], [['AAPL', 0], ['NET', 100]]]
-      .map(weights => ({ date: upload.date, weights })),
+      .map(weights => ({ ...upload, weights })),
   ]) {
     const response = await send('/publish', write, bad);
     assert.equal(response.status, 400);
@@ -149,12 +156,50 @@ test('new stock names come from a fixed public listing directory with no forward
     return new Response('Y|QQQ|Example Trust|Q|G|Y|100|N|N\nY|MSFT|Microsoft Corporation - Common Stock|Q|Q|N|40|N|N');
   });
   for (const ticker of ['QQQ', 'FAKE', 'MSFT']) {
-    const response = await send('/publish', write, { date: upload.date, weights: [[ticker, 100]] });
+    const response = await send('/publish', write, { date: upload.date, weights: [[ticker, 100]], changes: [] });
     assert.equal(response.status, ticker === 'MSFT' ? 204 : 503);
   }
   assert.deepEqual(JSON.parse(kv.get('next-stocks.json')).holdings, [
     { ticker: 'MSFT', company: 'Microsoft Corporation', weight: 100 },
   ]);
+});
+
+test('the first of each month pairs new holdings with history, including after a quiet month', async t => {
+  const { kv, env, send } = setup(t);
+  kv.set('stocks.json', JSON.stringify(next));
+  const february = {
+    date: '2027-02-01', weights: [['AMZN', 55], ['AAPL', 45]],
+    changes: [['AMZN', 'reduced'], ['AAPL', 'increased']],
+  };
+  for (const packet of [february, { ...february, date: '2027-03-01', changes: [] },
+    { ...february, date: '2027-04-01', changes: [] }]) {
+    const time = Date.parse(packet.date + 'T20:00:00Z');
+    Date.now.mock.mockImplementation(() => time);
+    assert.equal((await send('/publish', write, packet)).status, 204);
+    await worker.scheduled({ scheduledTime: time }, env);
+    await worker.scheduled({ scheduledTime: time }, env);
+    const result = await (await send('/stocks.json', read)).json();
+    assert.equal(result.updated, packet.date);
+    const months = [{ date: february.date, changes: february.changes }, ...next.history];
+    if (packet !== february) months.unshift({ date: packet.date, changes: [] });
+    assert.deepEqual(result.history, months);
+  }
+});
+
+test('the schedule rejects invented closures, repeat openings and attempts to replace earlier history', async t => {
+  const { kv, env, send } = setup(t);
+  for (const changes of [[['V', 'closed']], [['AMZN', 'reduced']], [['AMZN', 'increased']]]) {
+    assert.equal((await send('/publish', write, { ...upload, changes })).status, 503);
+    kv.set('next-stocks.json', JSON.stringify({ ...next, history: [{ date: upload.date, changes }] }));
+    await assert.rejects(worker.scheduled({ scheduledTime }, env));
+  }
+  kv.set('next-stocks.json', JSON.stringify({ ...previous, updated: upload.date,
+    history: [{ date: upload.date, changes: [['NET', 'opened']] }] }));
+  await assert.rejects(worker.scheduled({ scheduledTime }, env));
+  kv.set('next-stocks.json', JSON.stringify({ ...next,
+    history: [...next.history, { date: '2026-12-01', changes: [] }] }));
+  await assert.rejects(worker.scheduled({ scheduledTime }, env));
+  assert.equal(env.STOCKS.put.mock.callCount(), 0);
 });
 
 test('missing, corrupt or stale submissions leave the last snapshot untouched', async t => {
@@ -187,7 +232,14 @@ test('the Pages build only accepts the bounded public Worker response with its r
   assert.deepEqual(valid, { ...previous, allocation: allocationLayout([100]) });
   const malicious = structuredClone(valid);
   malicious.allocation.slices[0].x = 'private-test-field';
+  const month = { date: valid.updated, changes: [['NET', 'increased']] };
+  const withLog = { ...valid, history: [month] };
+  assert.deepEqual(await fetchSnapshot(read, async () => Response.json(withLog)), withLog);
   for (const packet of [
+    ...[[], [month, month], [{ ...month, shares: 12 }], [{ ...month, date: '2026-11-01' }],
+      [month, { date: '2026-00-01', changes: [] }], [{ ...month, changes: [['NET', 'closed']] }],
+      [{ ...month, changes: [['NET', 'increased', 'private-test-field']] }]]
+      .map(history => ({ ...valid, history })),
     { ...valid, updated: '2026-02-31' }, { ...valid, updated: '2099-01-01' },
     { ...valid, source: 'private-test-field' }, { ...valid, holdings: [{ ...previous.holdings[0], units: 2 }] },
     { ...valid, holdings: [{ ...previous.holdings[0], company: '<img>' }] },

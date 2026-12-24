@@ -458,6 +458,68 @@ $series: () !default;
   & + & { margin-top: 2.5rem; }
 }
 
+.stock-changes {
+  margin-top: 2.5rem;
+  --mark: 1.65rem;
+
+  h2 { margin-bottom: 1rem; }
+  p, ul { margin: 0; }
+}
+
+.stock-month {
+  display: grid;
+  grid-template-columns: minmax(10rem, 28%) 1fr;
+  gap: 0.5rem 1rem;
+  padding-block: 0.875rem;
+  border-top: 1px solid var(--rule);
+
+  &:last-child { border-bottom: 1px solid var(--rule); }
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: var(--mark);
+    break-after: avoid;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) auto;
+    gap: 0.625rem 0.875rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    margin: 0;
+    break-inside: avoid;
+  }
+
+  strong {
+    position: relative;
+    padding-left: calc(var(--mark) + 0.375rem);
+    line-height: var(--mark);
+    letter-spacing: -0.01em;
+  }
+}
+
+@container (max-width: 32rem) {
+  .stock-month {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 19rem) {
+  .stock-month ul { grid-template-columns: 1fr; }
+  .stock-month li { row-gap: 0.25rem; }
+}
+
 .stocks .stock-disclaimer {
   max-width: none;
   margin: 1.5rem 0 0;

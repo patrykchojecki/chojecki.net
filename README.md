@@ -72,7 +72,7 @@ Read [PRODUCT.md](PRODUCT.md) for content constraints and [DESIGN.md](DESIGN.md)
 
 ## Deployment and maintenance
 
-The [stock portfolio](./_pages/stocks.html) uses a [public snapshot](./_data/stocks.json) for local and pull-request builds. The [monthly export](./scripts/README.md#stock-portfolio) rounds stock weights to tenths inside the private spreadsheet. Cloudflare supplies the validated snapshot to production. The tables, charts and update date render as static HTML and SVG. On touchscreens, the site script highlights a holding or benchmark while the reader presses it.
+The [stock portfolio](./_pages/stocks.html) uses a [public snapshot](./_data/stocks.json) for local and pull-request builds. The [monthly export](./scripts/README.md#stock-portfolio) rounds weights to tenths and compares share counts inside Google. Cloudflare keeps the monthly actions with the public holdings. The tables, charts, change log and date render as static HTML and SVG. On touchscreens, the site script highlights a holding or benchmark while the reader presses it.
 
 Security reporting is configured in [`.well-known/security.txt`](.well-known/security.txt),
 following [RFC 9116](https://www.rfc-editor.org/rfc/rfc9116.html) and
@@ -87,7 +87,7 @@ and legacy redirect. Keep this repository as the source of truth rather than
 enabling a separate Cloudflare-managed copy. Encryption, signing, and a policy
 link can be added once a maintained public key and disclosure policy are available.
 
-Pushing to `master` runs the [Cloudflare deployment workflow](.github/workflows/cloudflare.yml). It also runs every six hours (`17 */6 * * *`, UTC) and on manual dispatch. It tests and builds the site, optionally fetches Xbox activity, prepares redirects and cached assets, verifies a preview, and publishes the same build to production. It then verifies the Pages origin and, when enabled, the custom domain.
+Pushing to `master` runs the [Cloudflare deployment workflow](.github/workflows/cloudflare.yml). It also runs every six hours, at 21:17 UTC on the first of each month after the final stock refresh, and on manual dispatch. It tests and builds the site, optionally fetches Xbox activity, prepares redirects and cached assets, verifies a preview, and publishes the same build to production. It then verifies the Pages origin and, when enabled, the custom domain.
 
 See [scripts/README.md](scripts/README.md) for required deployment settings, Xbox data, and validation commands. The [Cloudflare runbook](scripts/cloudflare/README.md) records hosting configuration, migration history, and rollback instructions. [Search visibility operations](scripts/geo/README.md) covers indexing and private measurement reports.
 
