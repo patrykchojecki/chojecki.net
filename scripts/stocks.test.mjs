@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import test from 'node:test';
 import { allocationLayout } from './stocks/allocation.mjs';
-import { checkPublishedStocks } from './stocks/check-live.mjs';
+import { checkPublishedStocks, fetchStockPage } from './stocks/check-live.mjs';
 import { fetchSnapshot } from './stocks/fetch-snapshot.mjs';
 import { StaleSnapshot } from './stocks/freshness.mjs';
 import { publicSnapshot, withLayout, workerUrl } from './stocks/snapshot.mjs';
@@ -327,4 +327,20 @@ test('the public monitor checks the visible holdings and log dates separately fr
   }
   assert.throws(() => checkPublishedStocks(live, deadline), /annual returns for 2026/);
   checkPublishedStocks(published(upload.date, '2027-01', 2026), deadline);
+});
+
+test('the stock monitor identifies the site checker and reports HTTP failures without response bodies', async () => {
+  const page = await fetchStockPage(async (url, options) => {
+    assert.equal(url, 'https://chojecki.net/stocks/');
+    assert.equal(options.headers['User-Agent'], 'ChojeckiSiteCheck/1.0');
+    assert.equal(options.headers['Cache-Control'], 'no-cache');
+    assert.equal(options.redirect, 'manual');
+    return new Response('ok', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  });
+  assert.equal(page, 'ok');
+  for (const status of [301, 403, 503]) {
+    const response = () => new Response('private-test-field', { status });
+    await assert.rejects(fetchStockPage(response), { message: 'The stock page returned HTTP ' + status + '.' });
+  }
+  await assert.rejects(fetchStockPage(() => Response.json({})), /non-HTML/);
 });
