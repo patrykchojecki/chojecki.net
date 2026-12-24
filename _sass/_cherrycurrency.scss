@@ -7,7 +7,7 @@
   --cherry-ground: #fffbfc;
   --cherry-group: #ffffff;
   --cherry-divider: #eadbe1;
-  --cherry-mascot: url("/images/cherrycurrency/mascot-light.png");
+  --cherry-mascot: url("/images/cherrycurrency/mascot-light.webp");
 
   max-width: 72rem;
   margin-block: clamp(1rem, 3.5vw, 3.5rem) clamp(2rem, 4vw, 4rem);
@@ -45,7 +45,7 @@ html[data-theme="dark"] #main.cherrycurrency {
   --cherry-ground: #22191e;
   --cherry-group: #2d2429;
   --cherry-divider: #483740;
-  --cherry-mascot: url("/images/cherrycurrency/mascot-dark.png");
+  --cherry-mascot: url("/images/cherrycurrency/mascot-dark.webp");
 }
 
 .cherrycurrency__surface {

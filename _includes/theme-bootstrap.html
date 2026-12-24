@@ -15,7 +15,14 @@
       } catch (e) {}
     }
 
-    document.documentElement.setAttribute('data-theme', theme);
+    var root = document.documentElement;
+    root.setAttribute('data-theme', theme);
     if (theme === 'dark') document.querySelector('meta[name="theme-color"]').content = '#141414';
+
+    {% comment %}Reserve space for compact menus, restoring the full lists if the deferred script fails.{% endcomment %}
+    root.classList.replace('no-js', 'js-pending');
+    document.addEventListener('DOMContentLoaded', function () {
+      root.classList.replace('js-pending', 'no-js');
+    });
   }());
 </script>

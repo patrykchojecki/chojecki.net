@@ -43,6 +43,21 @@
   row-gap: 0.25em;
 }
 
+.js-pending {
+  // Show only whole links while the deferred script measures the row.
+  .greedy-nav .visible-links {
+    flex-wrap: wrap;
+    max-height: max(44px, 1lh);
+    overflow: clip;
+  }
+
+  .theme-toggle,
+  .greedy-nav > button,
+  .author__urls-wrapper > button {
+    visibility: hidden;
+  }
+}
+
 .no-js {
   .theme-toggle,
   .greedy-nav > button,

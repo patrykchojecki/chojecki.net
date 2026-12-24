@@ -76,6 +76,43 @@ class CloudflareTests(unittest.TestCase):
         self.assertIn(second["/assets/webfonts/icons.woff2"], (self.root / second["/assets/css/main.css"].lstrip("/")).read_text())
         self.assertIn(second["/assets/css/main.css"], (self.root / "index.html").read_text())
 
+    def test_only_rendered_images_are_versioned_and_keep_descriptors_and_fragments(self):
+        images = self.root / "images"
+        images.mkdir()
+        for name in ("portrait.avif", "large.avif", "fallback.webp", "marks.svg", "social.png"):
+            (images / name).write_bytes(name.encode())
+        unchanged = ('<meta property="og:image" content="https://chojecki.net/images/social.png">'
+                     '<a href="/images/portrait.avif">Download</a>'
+                     '<img src="https://example.com/images/fallback.webp">')
+        page = self.root / "index.html"
+        page.write_text(self.html + unchanged +
+                        '<picture><source srcset="/images/portrait.avif 140w, /images/large.avif 280w">'
+                        '<img src="/images/fallback.webp"></picture><use href="/images/marks.svg#BRK.B"/>')
+        assets = optimize(self.root)
+        html = page.read_text()
+        self.assertIn(unchanged, html)
+        self.assertNotIn("/images/social.png", assets)
+        self.assertIn(f'{assets["/images/portrait.avif"]} 140w, {assets["/images/large.avif"]} 280w', html)
+        self.assertIn(f'src="{assets["/images/fallback.webp"]}"', html)
+        self.assertIn(f'href="{assets["/images/marks.svg"]}#BRK.B"', html)
+        self.assertEqual(header_rules(self.root)[assets["/images/marks.svg"]]["cache-control"], IMMUTABLE)
+        self.assertEqual(optimize(self.root), assets)
+        self.assertEqual(page.read_text(), html)
+
+    def test_updated_background_invalidates_image_and_its_stylesheet_only(self):
+        (self.root / "images").mkdir()
+        picture = self.root / "images/mascot.webp"
+        picture.write_bytes(b"first")
+        (self.root / "assets/css/main.css").write_text('body{background:url("/images/mascot.webp")}')
+        first = optimize(self.root)
+        picture.write_bytes(b"second")
+        second = optimize(self.root)
+        self.assertNotEqual(first["/images/mascot.webp"], second["/images/mascot.webp"])
+        self.assertNotEqual(first["/assets/css/main.css"], second["/assets/css/main.css"])
+        self.assertEqual(first["/assets/js/main.min.js"], second["/assets/js/main.min.js"])
+        stylesheet = self.root / second["/assets/css/main.css"].lstrip("/")
+        self.assertIn(second["/images/mascot.webp"], stylesheet.read_text())
+
     def test_script_changes_invalidate_the_cached_url_but_not_css(self):
         project_page = self.root / "projects.html"
         script = "/assets/js/main.min.js"

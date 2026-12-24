@@ -13,6 +13,8 @@ $series: () !default;
 .stock-intro {
   margin-bottom: 1.5rem;
 
+  picture { display: contents; }
+
   img {
     display: none;
   }
@@ -477,11 +479,12 @@ $series: () !default;
     padding-bottom: 0.875rem;
     border-bottom: 1px solid var(--key);
 
-    img {
+    picture {
       width: clamp(4.5rem, 17cqi, 6.75rem);
-      height: auto;
       flex: none;
     }
+
+    img { display: block; width: 100%; }
 
     time {
       font-weight: 600;
@@ -613,7 +616,7 @@ $series: () !default;
 }
 
 @container (max-width: 19rem) {
-  .stock-changes__heading img { display: none; }
+  .stock-changes__heading picture { display: none; }
   .stock-month ul { grid-template-columns: 1fr; }
   .stock-month li + li { margin-top: 0.75rem; }
 }

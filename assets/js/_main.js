@@ -184,9 +184,9 @@
     if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
   }
 
-  // This script is deferred. Leave the static, wrapping navigation in place
-  // until the interactive bundle has loaded.
-  root.classList.replace('no-js', 'js');
+  // The head script can be blocked independently of this bundle.
+  root.classList.remove('no-js', 'js-pending');
+  root.classList.add('js');
   const nav = document.getElementById('site-nav');
   if (nav) initNav(nav);
 

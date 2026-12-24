@@ -37,7 +37,10 @@ performance:
 {% assign symbols = '/images/stock-marks.svg' | relative_url %}
 
 <div class="stock-intro">
-  <img src="{{ '/images/stock-cherries.webp' | relative_url }}" alt="" width="576" height="384">
+  <picture>
+    <source type="image/avif" srcset="{{ '/images/stock-cherries.avif' | relative_url }}">
+    <img src="{{ '/images/stock-cherries.webp' | relative_url }}" alt="" width="576" height="384" fetchpriority="high">
+  </picture>
   {% include last-updated.html %}
   {% if chart.holdings.size == 1 %}
     <p>This is the <strong>one stock</strong> I own. I believe it will significantly outperform the market over the next 15–20 years.</p>
@@ -111,7 +114,10 @@ performance:
           <p>I update this log on the first of each month.</p>
         {% endif %}
       </div>
-      <img src="{{ '/images/stock-calendar.webp' | relative_url }}" alt="" width="320" height="320" loading="lazy">
+      <picture>
+        <source type="image/avif" srcset="{{ '/images/stock-calendar.avif' | relative_url }}">
+        <img src="{{ '/images/stock-calendar.webp' | relative_url }}" alt="" width="320" height="320" loading="lazy" decoding="async">
+      </picture>
     </div>
     {% for month in site.data.stocks.history %}
       <div class="stock-month">

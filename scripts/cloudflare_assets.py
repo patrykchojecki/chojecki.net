@@ -20,6 +20,13 @@ HTML_ASSET = re.compile(
     r"(?P<path>/assets/(?:css|js|webfonts)/[^'\"?#\s]+)"
     r"(?:\?[^'\"#]*)?(?P<fragment>\#[^'\"]*)?(?P=quote)"
 )
+# Only images that the browser renders. Leave social cards, structured data,
+# download links and remote artwork at their original URLs.
+IMAGE_TAG = re.compile(r"<(?:img|source|use)\b[^>]*>")
+IMAGE_URL = re.compile(
+    r"""(?P<prefix>\s(?:src|srcset|href)=["']|,\s*)"""
+    r"""(?P<path>/images/[\w./-]+\.(?:avif|webp|svg|jpe?g|png))(?=[\s,"'#])"""
+)
 
 
 def fingerprinted(path, content):
@@ -35,6 +42,8 @@ def optimize(root):
                 if p.suffix in {".woff2", ".ttf"} and not FINGERPRINT.search(p.name)]
     css = root / "assets/css/main.css"
     mapping = {}
+    images = {"/" + p.relative_to(root).as_posix(): p for p in (root / "images").rglob("*")
+              if p.is_file() and not p.is_symlink() and not FINGERPRINT.search(p.name)}
 
     def publish(source, content):
         target = fingerprinted(source, content)
@@ -48,6 +57,15 @@ def optimize(root):
             raise ValueError(f"Missing rendering asset: {source.relative_to(root)}")
         publish(source, source.read_bytes())
 
+    def versioned(path):
+        # Publish only images used by this build, and reuse their URL in
+        # responsive sources, SVG fragments, and the stylesheet.
+        original = FINGERPRINT.sub("", path)
+        if original in images and original not in mapping:
+            source = images[original]
+            publish(source, source.read_bytes())
+        return mapping.get(original)
+
     def css_reference(match):
         reference = match[2].strip()
         url = urlsplit(urljoin("https://chojecki.net/assets/css/main.css", reference))
@@ -56,7 +74,7 @@ def optimize(root):
         target = (root / url.path.lstrip("/")).resolve()
         if not target.is_relative_to(root) or not target.is_file():
             raise ValueError(f"Missing or unsafe CSS resource: {url.path}")
-        replacement = mapping.get(url.path)
+        replacement = versioned(url.path)
         if not replacement:
             return match[0]
         if url.fragment:
@@ -68,15 +86,17 @@ def optimize(root):
     hints = []
 
     def html_reference(match):
-        # Also support repeating preparation in an existing build directory.
-        original = FINGERPRINT.sub("", match["path"])
-        target = mapping.get(original)
+        target = versioned(match["path"])
         if not target:
             return match[0]
         return match["quote"] + target + (match["fragment"] or "") + match["quote"]
 
+    def html_image(match):
+        return match["prefix"] + (versioned(match["path"]) or match["path"])
+
     for page in sorted(root.rglob("*.html")):
         text = HTML_ASSET.sub(html_reference, page.read_text())
+        text = IMAGE_TAG.sub(lambda tag: IMAGE_URL.sub(html_image, tag[0]), text)
         page.write_text(text)
         if stylesheet in text:
             relative = page.relative_to(root).as_posix()

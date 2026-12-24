@@ -62,10 +62,12 @@ real 404 page, rejects runtime functions, and generates HTTP redirects from
 Jekyll's existing aliases. The canonical URLs remain on `https://chojecki.net`.
 The HTML alias files remain usable on GitHub Pages for rollback.
 
-Preparation also publishes content-hashed CSS, JavaScript, and fonts with a
-one-year immutable browser cache, while retaining their original URLs. It
-generates an exact stylesheet preload Link header for each styled page; HTML
-keeps Pages' revalidation policy. No source asset or Jekyll template is rewritten.
+Preparation publishes content-hashed CSS, JavaScript, fonts and local images
+with a one-year immutable browser cache. It versions responsive image sources,
+SVG sprites and CSS backgrounds before hashing the stylesheet. The original
+URLs remain available for sharing and discovery. Each styled page gets a
+stylesheet preload Link header. HTML still revalidates on every visit so new
+holdings and monthly changes appear with the next deployment.
 See the [delivery review](PERFORMANCE.md) for the rationale and validation.
 
 The historical CV PDF keeps `X-Robots-Tag: noindex` and uses

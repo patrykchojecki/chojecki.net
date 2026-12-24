@@ -9,6 +9,34 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', error => { throw error; });
 });
 
+test('mobile content stays put while the menus load', async ({ page }) => {
+  await page.setViewportSize(phone);
+  const { promise, resolve } = Promise.withResolvers();
+  await page.route('**/assets/js/main.min*.js*', async route => {
+    await promise;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  const title = page.locator('h1');
+  await expect(title).toBeVisible();
+  await expect(page.locator('html')).toHaveClass('js-pending');
+  await expect(page.locator('#site-nav')).toHaveCSS('display', 'flex');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);
+  const before = await title.boundingBox();
+  resolve();
+  await expect(page.getByRole('button', { name: 'Follow' })).toBeVisible();
+  expect((await title.boundingBox()).y).toBeCloseTo(before.y, 0);
+});
+
+test('mobile navigation and contacts recover when the bundle fails', async ({ page }) => {
+  await page.setViewportSize(phone);
+  await page.route('**/assets/js/main.min*.js*', route => route.abort());
+  await page.goto('/');
+  await expect(page.getByRole('button')).toHaveCount(0);
+  await expect(page.locator('#site-nav a:visible')).toHaveCount(6);
+  await expect(page.getByRole('link', { name: 'Email' })).toBeVisible();
+});
+
 test('the public pages fit narrow phones, tablets and desktop screens', async ({ page }) => {
   for (const path of ['/', '/cv/', '/projects/', '/stocks/', '/now/', '/cherrycurrency/',
     '/cherrycurrency/privacy/', '/cherrycurrency/support/', '/terms/', '/sitemap/', '/404.html']) {
@@ -154,12 +182,12 @@ test('both return charts follow the benchmark being read', async ({ page }) => {
 
 test('company marks load locally and bar lengths match the weights on desktop and phones', async ({ page }) => {
   await page.goto('/stocks/');
-  await expect.poll(() => page.locator('.stock-intro img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('.stock-intro img')).toHaveJSProperty('naturalWidth', 576);
   for (const viewport of [desktop, phone]) {
     await page.setViewportSize(viewport);
     const marks = page.locator('.stock-mark use, .stock-pie use');
     await expect.poll(() => marks.evaluateAll(uses => uses.every(mark =>
-      mark.getAttribute('href').startsWith('/images/stock-marks.svg#') && mark.getBBox().width > 0
+      /^\/images\/stock-marks(?:\.[a-f0-9]{16})?\.svg#/.test(mark.getAttribute('href')) && mark.getBBox().width > 0
     ))).toBe(true);
     const bars = await page.locator('.stock-holdings tbody td:last-child').evaluateAll(cells =>
       cells.map(cell => ({
@@ -451,7 +479,7 @@ test.describe('without JavaScript', () => {
     const log = page.getByRole('region', { name: 'Position changes' });
     await expect(log).toBeInViewport();
     await expect(page.locator('[aria-labelledby="cumulative-returns"] + .stock-changes + .stock-disclaimer')).toHaveCount(1);
-    await expect.poll(() => log.locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+    await expect(log.locator('img')).toHaveJSProperty('naturalWidth', 320);
     const months = await log.locator('h3 time').evaluateAll(nodes => nodes.map(time => time.dateTime));
     const heading = log.locator('.stock-changes__heading');
     const upcoming = heading.locator('time');
