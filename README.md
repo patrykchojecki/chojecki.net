@@ -94,7 +94,7 @@ and legacy redirect. Keep this repository as the source of truth rather than
 enabling a separate Cloudflare-managed copy. Encryption, signing, and a policy
 link can be added once a maintained public key and disclosure policy are available.
 
-Pushing to `master` runs the [Cloudflare deployment workflow](.github/workflows/cloudflare.yml). It also runs every six hours, at 21:17 UTC on the first of each month after the final stock refresh, and on manual dispatch. It tests and builds the site, optionally fetches Xbox activity, prepares redirects and cached assets, verifies a preview, and publishes the same build to production. It then verifies the Pages origin and, when enabled, the custom domain.
+Pushing to `master` runs the [Cloudflare deployment workflow](.github/workflows/cloudflare.yml). It also runs every six hours, at 21:17 and 23:17 UTC on the first of each month after the late stock refreshes, and on manual dispatch. It tests and builds the site, optionally fetches Xbox activity, prepares redirects and cached assets, verifies a preview, and publishes the same build to production. It then verifies the Pages origin and, when enabled, the custom domain.
 
 See [scripts/README.md](scripts/README.md) for required deployment settings, Xbox data, and validation commands. The [Cloudflare runbook](scripts/cloudflare/README.md) records hosting configuration, migration history, and rollback instructions. [Search visibility operations](scripts/geo/README.md) covers indexing and private measurement reports.
 

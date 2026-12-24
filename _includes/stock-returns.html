@@ -59,4 +59,8 @@
     {% endfor %}
   </tbody>
 </table>
+{% if page.performance.last.through %}
+  {% assign through = page.performance.last.through %}
+  <p class="small returns-through">Returns through <time datetime="{{ through }}">{{ through | date: "%-d %B %Y" }}</time>.</p>
+{% endif %}
 {% if history.missing %}<p class="small">A dash means a return is missing for this period.</p>{% endif %}

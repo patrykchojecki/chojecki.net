@@ -39,7 +39,7 @@ A fresh local build can differ from the deployed build, especially when Xbox dat
 | `OPENXBL_API_KEY` | Actions secret, optional | Fetch live Xbox activity before building |
 | `STOCK_SNAPSHOT_TOKEN` | `cloudflare-pages` environment secret | Read the public stock snapshot during the production build |
 
-The [Cloudflare workflow](../.github/workflows/cloudflare.yml) deploys on pushes to `master`, every six hours, at 21:17 UTC on the first of the month, and on manual dispatch. It verifies a preview before publishing the same files to production, then checks the Pages origin and configured custom domain. A failed post-deployment check does not automatically roll back the site. Follow the [rollback procedure](cloudflare/README.md#rollback-procedure).
+The [Cloudflare workflow](../.github/workflows/cloudflare.yml) deploys on pushes to `master`, every six hours, at 21:17 and 23:17 UTC on the first of the month, and on manual dispatch. It verifies a preview before publishing the same files to production, then checks the Pages origin and configured custom domain. A failed post-deployment check does not automatically roll back the site. Follow the [rollback procedure](cloudflare/README.md#rollback-procedure).
 
 The [pull-request workflow](../.github/workflows/check.yml) runs validation and packaging without credentials or uploads. The [GitHub Pages workflow](../.github/workflows/static.yml) is manual rollback only. Deployment actions are pinned to commit hashes, and [Dependabot](../.github/dependabot.yml) checks Actions, npm, and Bundler dependencies weekly.
 
@@ -51,10 +51,19 @@ Keep the spreadsheet **Restricted** to its owner and leave **Publish to web** of
 
 1. On the first day of each month before 04:00 UTC, the [bound script](stocks/Export.gs) reads ticker, instrument, position and weight in columns B, C, D and J of the `Portfolio` tab. It excludes cash, funds and closed positions. It normalizes the remaining weights to 100.0% and assigns leftover tenths by largest remainder. Holdings rounded to zero stay out of the export.
 2. The script compares quantities with the last successful upload in the owner's private `positionBaseline` user property. Only the date, rounded ticker/weight pairs and ticker/action pairs leave Google. Each action describes the net change since the preceding comparison. Price movements and rounding do not generate entries. Trades that cancel out between exports are invisible. A split can change the share count without a trade.
-3. The [Worker](stocks/worker.mjs) validates the authenticated upload against the public holdings and stages it for 24 hours. Runs at 04:00, 08:00, 14:00 and 20:00 UTC on the first accept one snapshot for the day. The Worker writes holdings and newest-first history together in `stocks.json`. A missing or invalid export leaves both intact. Months with no changes appear only while current.
-4. The next Pages build [validates the response](stocks/fetch-snapshot.mjs) and verifies the [chart layout](stocks/allocation.mjs) against the rounded weights. The 06:17 UTC build normally picks up the first run. The extra 21:17 UTC build covers the last retry. A failed read or validation stops deployment. Local and pull-request builds use the [checked-in snapshot](../_data/stocks.json) offline.
+3. The [Worker](stocks/worker.mjs) stages validated first-day uploads for 72 hours. Repeating the same upload is safe. A conflicting retry is rejected. Runs at 04:00, 08:00, 14:00, 20:00 and 22:00 UTC on the first write holdings and history together in `stocks.json`. Runs at 04:00 UTC on the second and third can finish that same first-day upload. Quiet months appear only while current.
+4. The Pages build [validates the snapshot](stocks/fetch-snapshot.mjs) and recalculates the [chart layout](stocks/allocation.mjs). From 06:00 UTC on the first, the holdings and newest log entry must both be dated the first of this month. An empty change list is valid. Before that deadline the previous month can still be served. The 20 December 2026 seed is the only allowed snapshot without a log. The 06:17 UTC build normally picks up the new month. Local and pull-request builds use the [checked-in snapshot](../_data/stocks.json) offline.
 
 For unrecognized stocks, Google and Cloudflare independently download [Nasdaq’s symbol directory](https://www.nasdaqtrader.com/trader.aspx?id=symboldirdefs) without sending holdings. Verify a new stock outside that directory before adding its ticker to the script and its public name to the local snapshot. Update the bound script and redeploy the Worker together. Keep sharing restricted when troubleshooting.
+
+### Monitoring and recovery
+
+A failed stock check stops the Pages deployment and leaves the verified site live. The independent [publication check](../.github/workflows/stock-health.yml) reads the visible holdings and log dates from the custom domain at 23:47 UTC on days 1–3. It also checks for complete prior-year returns from 7 January onward. These checks use GitHub Actions failure notifications. Delivery depends on the account’s Actions notification preferences.
+
+- If Google did not receive an acknowledgment, check the private trigger history and retry `publishMonthly` on the first UTC day. Preserve the private baseline. Never backdate a new export.
+- For an accepted export, check the Cloudflare Worker’s scheduled runs. The recovery runs use the staged record. If the upload window or recovery period has passed, reconcile the private baseline and the last public snapshot before the next export.
+- Once the Worker has recovered, dispatch the Cloudflare workflow on `master` or wait for the next six-hour build. Run `node scripts/stocks/check-live.mjs` to verify the public page without credentials.
+- If only the annual review is overdue, [update the three return figures](#page-content) for the same reporting period. This independent reminder leaves monthly deployments running.
 
 ### Setup and rotation
 

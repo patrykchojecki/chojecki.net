@@ -13,6 +13,28 @@ Jekyll::Hooks.register :site, :post_read do |site|
   updated = site.data.fetch("stocks").fetch("updated")
   page.data["last_modified_at"] = updated
 
+  # Keep the partial-year cutoff separate from the holdings date. Only
+  # complete, consecutive years count toward the yearly reporting check.
+  years = page.data.fetch("performance")
+  keys = page.data.fetch("series").map { |series| series.fetch("key") }
+  years.each_with_index do |row, index|
+    year = row.fetch("year")
+    valid = year.is_a?(Integer) && (index.zero? || year == years[index - 1]["year"] + 1)
+    valid &&= keys.all? do |key|
+      value = row.fetch(key)
+      value.nil? || (value.is_a?(Numeric) && value.finite? && value >= -100)
+    end
+    if row["through"]
+      cutoff = Date.iso8601(row["through"])
+      valid &&= index == years.size - 1 && cutoff.year == year && cutoff <= site.time.to_date
+    else
+      valid &&= Date.new(year, 12, 31) <= site.time.to_date
+    end
+    raise Jekyll::Errors::FatalException, "Check the years, returns and reporting cutoff in stocks.html" unless valid
+  end
+  complete = years.take_while { |row| !row["through"] && keys.all? { |key| !row[key].nil? } }
+  page.data["returns_complete_through"] = complete.last&.fetch("year")
+
   # A delayed export should never promise a date that has already passed.
   snapshot = Date.iso8601(updated)
   next_update = Date.new(snapshot.year, snapshot.month, 1).next_month

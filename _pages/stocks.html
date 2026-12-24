@@ -94,7 +94,7 @@ performance:
     {% include stock-pie.html chart=chart symbols=symbols %}
   </section>
 
-  <section class="stock-performance" aria-labelledby="annual-returns">
+  <section class="stock-performance" aria-labelledby="annual-returns" data-returns-complete-through="{{ page.returns_complete_through }}">
     <h2 id="annual-returns">Annual returns</h2>
     {% include stock-returns.html heading="annual-returns" cumulative=false %}
   </section>

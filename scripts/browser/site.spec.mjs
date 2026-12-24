@@ -551,7 +551,12 @@ test.describe('without JavaScript', () => {
     const years = ['Year', '2023', '2024', '2025', date ? '2026 YTD' : '2026'];
     await expect(headings).toHaveCount(years.length);
     for (const [i, label] of years.entries()) await expect(headings.nth(i)).toHaveAccessibleName(label);
-    if (date) expect(date).toMatch(/^2026-\d\d-\d\d$/);
+    if (date) {
+      expect(date).toMatch(/^2026-\d\d-\d\d$/);
+      const cutoffs = page.locator('.returns-through time');
+      await expect(cutoffs).toHaveCount(2);
+      for (const cutoff of await cutoffs.all()) await expect(cutoff).toHaveAttribute('datetime', date);
+    }
 
     const returns = [
       ['+35.4%', '+26.29%', '+15.77%'],

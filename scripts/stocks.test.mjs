@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import test from 'node:test';
 import { allocationLayout } from './stocks/allocation.mjs';
-import { publicSnapshot, workerUrl } from './stocks/snapshot.mjs';
+import { checkPublishedStocks } from './stocks/check-live.mjs';
+import { fetchSnapshot } from './stocks/fetch-snapshot.mjs';
+import { StaleSnapshot } from './stocks/freshness.mjs';
+import { publicSnapshot, withLayout, workerUrl } from './stocks/snapshot.mjs';
 import worker from './stocks/worker.mjs';
 import initial from '../_data/stocks.json' with { type: 'json' };
 
@@ -11,7 +14,7 @@ crypto.subtle.timingSafeEqual ??= timingSafeEqual;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const read = randomBytes(32).toString('hex');
 const write = randomBytes(48).toString('hex');
-const previous = { updated: '2026-12-01', holdings: [{ ticker: 'NET', company: 'Cloudflare', weight: 100 }] };
+const previous = { updated: '2026-12-20', holdings: [{ ticker: 'NET', company: 'Cloudflare', weight: 100 }] };
 const upload = {
   date: '2027-01-01', weights: [['AMZN', 70.1], ['AAPL', 29.9]],
   changes: [['AMZN', 'opened'], ['AAPL', 'opened'], ['NET', 'closed']],
@@ -111,7 +114,7 @@ test('only the current UTC export reaches the scheduled snapshot and monthly ret
   const { kv, env, send } = setup(t);
   assert.equal((await send('/publish', write, upload)).status, 204);
   assert.deepEqual(JSON.parse(kv.get('next-stocks.json')), next);
-  assert.equal(env.STOCKS.put.mock.calls[0].arguments[2].expirationTtl, 86400);
+  assert.equal(env.STOCKS.put.mock.calls[0].arguments[2].expirationTtl, 3 * 86400);
   assert.deepEqual(await (await send('/stocks.json', read)).json(), { ...previous, allocation: allocationLayout([100]) });
   await worker.scheduled({ scheduledTime }, env);
   const saved = await send('/stocks.json', read);
@@ -221,7 +224,6 @@ test('missing, corrupt or stale submissions leave the last snapshot untouched', 
 });
 
 test('the Pages build only accepts the bounded public Worker response with its reproducible layout', async t => {
-  const { fetchSnapshot } = await import('./stocks/fetch-snapshot.mjs');
   const { send } = setup(t);
   const valid = await fetchSnapshot(read, (url, opts) => {
     assert.equal(url, workerUrl + '/stocks.json');
@@ -232,14 +234,14 @@ test('the Pages build only accepts the bounded public Worker response with its r
   assert.deepEqual(valid, { ...previous, allocation: allocationLayout([100]) });
   const malicious = structuredClone(valid);
   malicious.allocation.slices[0].x = 'private-test-field';
-  const month = { date: valid.updated, changes: [['NET', 'increased']] };
-  const withLog = { ...valid, history: [month] };
+  const month = { date: upload.date, changes: [['NET', 'increased']] };
+  const withLog = { ...valid, updated: upload.date, history: [month] };
   assert.deepEqual(await fetchSnapshot(read, async () => Response.json(withLog)), withLog);
   for (const packet of [
     ...[[], [month, month], [{ ...month, shares: 12 }], [{ ...month, date: '2026-11-01' }],
       [month, { date: '2026-00-01', changes: [] }], [{ ...month, changes: [['NET', 'closed']] }],
       [{ ...month, changes: [['NET', 'increased', 'private-test-field']] }]]
-      .map(history => ({ ...valid, history })),
+      .map(history => ({ ...withLog, history })),
     { ...valid, updated: '2026-02-31' }, { ...valid, updated: '2099-01-01' },
     { ...valid, source: 'private-test-field' }, { ...valid, holdings: [{ ...previous.holdings[0], units: 2 }] },
     { ...valid, holdings: [{ ...previous.holdings[0], company: '<img>' }] },
@@ -253,4 +255,76 @@ test('the Pages build only accepts the bounded public Worker response with its r
   await assert.rejects(fetchSnapshot(read, async () => new Response('fail', { status: 503 })));
   await assert.rejects(fetchSnapshot(read, async () => new Response(JSON.stringify(valid))));
   await assert.rejects(fetchSnapshot(''));
+});
+
+test('Pages accepts a rollover only until 06:00 UTC, then requires this month and its log', async t => {
+  setup(t);
+  const readAt = (snapshot, time) => {
+    Date.now.mock.mockImplementation(() => Date.parse(time));
+    return fetchSnapshot(read, async () => Response.json(withLayout(snapshot)));
+  };
+  await readAt(initial, '2026-12-24T11:00:00Z');
+  await readAt(initial, '2027-01-01T05:59:59Z');
+  await readAt(next, '2027-01-01T04:00:00Z');
+  for (const date of ['2027-01-01T06:00:00Z', '2027-01-01T21:17:00Z',
+    '2027-01-25T01:00:00Z', '2027-02-01T01:00:00Z']) {
+    await assert.rejects(readAt(initial, date), StaleSnapshot);
+  }
+  await assert.rejects(readAt({ ...previous, updated: upload.date }, '2027-01-01T15:00:00Z'), StaleSnapshot);
+  await assert.rejects(readAt({ ...previous, updated: '2027-01-02' }, '2027-01-03T11:00:00Z'), StaleSnapshot);
+  const quiet = { ...next, history: [{ date: upload.date, changes: [] }] };
+  await readAt(quiet, '2027-01-01T21:17:00Z');
+  await readAt(quiet, '2027-02-01T05:59:59Z');
+  await assert.rejects(readAt(quiet, '2027-02-01T06:00:00Z'), StaleSnapshot);
+  await assert.rejects(readAt(quiet, '2027-03-01T02:00:00Z'), StaleSnapshot);
+});
+
+test('staged and committed exports acknowledge exact retries and refuse conflicting baselines', async t => {
+  const { env, send, kv } = setup(t);
+  const changed = { ...upload, weights: [['AMZN', 61], ['AAPL', 39]] };
+  assert.equal((await send('/publish', write, upload)).status, 204);
+  for (const published of [false, true]) {
+    if (published) await worker.scheduled({ scheduledTime }, env);
+    assert.equal((await send('/publish', write, upload)).status, 204);
+    assert.equal((await send('/publish', write, changed)).status, 409);
+    assert.equal((await send('/publish', write, { ...upload, changes: [] })).status, 409);
+    assert.deepEqual(JSON.parse(kv.get('next-stocks.json')), next);
+  }
+  assert.equal(env.STOCKS.put.mock.callCount(), 2);
+});
+
+test('recovery only promotes the first-day export for this month and never accepts a late submission', async t => {
+  const { kv, env, send } = setup(t, Date.UTC(2027, 0, 1, 23, 45));
+  assert.equal((await send('/publish', write, upload)).status, 204);
+  const retry = date => worker.scheduled({ scheduledTime: Date.UTC(2027, 0, date, 4) }, env);
+  kv.set('next-stocks.json', JSON.stringify(previous));
+  await assert.rejects(retry(2), /Retained the previous/);
+  assert.deepEqual(JSON.parse(kv.get('stocks.json')), previous);
+  kv.set('next-stocks.json', JSON.stringify(next));
+  Date.now.mock.mockImplementation(() => Date.UTC(2027, 0, 2));
+  assert.equal((await send('/publish', write, upload)).status, 404);
+  await retry(2);
+  await retry(3);
+  assert.deepEqual(JSON.parse(kv.get('stocks.json')), next);
+  assert.equal(env.STOCKS.put.mock.callCount(), 2);
+  await assert.rejects(worker.scheduled({ scheduledTime: Date.UTC(2027, 1, 2) }, env));
+  assert.deepEqual(JSON.parse(kv.get('stocks.json')), next);
+});
+
+test('the public monitor checks the visible holdings and log dates separately from annual returns', () => {
+  const published = (date, month, fullYear = 2025) => `
+    <p class="page__updated">Last updated <time datetime="${date}"></time></p>
+    <section data-returns-complete-through="${fullYear}"></section>
+    <time datetime="2027-02-01">Next update</time>
+    ${month ? '<div class="stock-month"><h3><time datetime="' + month + '"></time></h3></div>' : ''}`;
+  const live = published(upload.date, '2027-01');
+  const first = new Date('2027-01-01T23:47:00Z');
+  const deadline = new Date('2027-01-07T12:47:00Z');
+  checkPublishedStocks(published(initial.updated), new Date('2026-12-24T12:00:00Z'));
+  checkPublishedStocks(live, first);
+  for (const bad of [published(initial.updated), published(upload.date), published(upload.date, '2026-12'), '']) {
+    assert.throws(() => checkPublishedStocks(bad, first), StaleSnapshot);
+  }
+  assert.throws(() => checkPublishedStocks(live, deadline), /annual returns for 2026/);
+  checkPublishedStocks(published(upload.date, '2027-01', 2026), deadline);
 });

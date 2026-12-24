@@ -32,8 +32,8 @@ Do not switch DNS until the Cloudflare deployment passes the preview gate.
 - Production Pages origin: `https://chojecki-net.pages.dev`.
 - Verification preview: `https://verification.chojecki-net.pages.dev`.
 - Workflow: `.github/workflows/cloudflare.yml` (pushes to `master`, every six
-  hours, 21:17 UTC on the first of each month, and manual runs). GitHub Pages
-  is manual rollback only.
+  hours, 21:17 and 23:17 UTC on the first of each month, and manual runs).
+  GitHub Pages is manual rollback only.
 - Repository variable `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID.
 - Repository secret `CLOUDFLARE_API_TOKEN`: a token limited to **Account →
   Cloudflare Pages → Edit** for the owner's account. It needs no DNS access.

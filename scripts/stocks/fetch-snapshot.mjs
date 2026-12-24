@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
+import { requireFreshSnapshot, StaleSnapshot } from './freshness.mjs';
 import { publicSnapshot, readJson, withLayout, workerUrl } from './snapshot.mjs';
 
 export async function fetchSnapshot(token, request = fetch) {
@@ -12,7 +13,9 @@ export async function fetchSnapshot(token, request = fetch) {
 
   // Leave room for the monthly action history alongside the current chart.
   const { allocation, ...input } = await readJson(response, 1024 * 1024);
-  const snapshot = publicSnapshot(input, new Date().toISOString().slice(0, 10));
+  const now = new Date(Date.now());
+  const snapshot = publicSnapshot(input, now.toISOString().slice(0, 10));
+  requireFreshSnapshot(snapshot.updated, snapshot.history?.[0].date.slice(0, 7), now);
   // Do not trust remote SVG coordinates or attributes. Only a chart derived
   // from these exact public percentages may be used by the static renderer.
   const expected = withLayout(snapshot);
@@ -30,10 +33,11 @@ if (import.meta.main) {
       const snapshot = await fetchSnapshot(token);
       await writeFile(new URL('../../_data/stocks.json', import.meta.url), JSON.stringify(snapshot));
       break;
-    } catch {
+    } catch (error) {
       if (attempt < 2) await delay(3000);
       else {
-        console.error('Stock snapshot unavailable or invalid. Stopping deployment.');
+        const reason = error instanceof StaleSnapshot ? error.message : 'Stock snapshot unavailable or invalid.';
+        console.error('::error title=Stock update blocked::' + reason + ' Keeping the last successful deployment.');
         process.exitCode = 1;
       }
     }

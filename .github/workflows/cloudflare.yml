@@ -6,8 +6,8 @@ on:
   schedule:
     # Refresh Xbox activity and the stock snapshot every six hours.
     - cron: "17 */6 * * *"
-    # Also pick up the stock Worker's final 20:00 UTC retry on the first.
-    - cron: "17 21 1 * *"
+    # Also pick up the 20:00 and 22:00 UTC stock retries before midnight.
+    - cron: "17 21,23 1 * *"
   workflow_dispatch:
 
 permissions:
@@ -50,9 +50,21 @@ jobs:
           npm run test:seo
 
       - name: Validate the public monthly stock snapshot
+        id: stocks
         env:
           STOCK_SNAPSHOT_TOKEN: ${{ secrets.STOCK_SNAPSHOT_TOKEN }}
         run: node scripts/stocks/fetch-snapshot.mjs
+
+      - name: Explain stock recovery
+        if: failure() && steps.stocks.outcome == 'failure'
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### Stock publication stopped
+          The live site still has its last verified data. Check the private monthly export
+          and the Cloudflare Worker runs. On the first UTC day a failed export can be
+          retried from Apps Script. An accepted export is retried automatically through
+          day three. Re-run this workflow after recovery. Keep private values out of logs.
+          EOF
 
       - name: Fetch Xbox activity
         id: xbox

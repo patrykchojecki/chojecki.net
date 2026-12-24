@@ -55,6 +55,14 @@ function checkPrevious(current, changes) {
   }
 }
 
+// A lost acknowledgment can cause an exact retry. Never advance the private
+// comparison point for different data if this month has already been accepted.
+function acknowledge(saved, upload) {
+  const weights = saved.holdings.map(({ ticker, weight }) => [ticker, weight]);
+  const changes = saved.history?.[0].changes;
+  return empty(JSON.stringify({ weights, changes }) === JSON.stringify(upload) ? 204 : 409);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -89,10 +97,15 @@ export default {
         // Check before acknowledging the upload, since Google advances its
         // private comparison point on success. A replay cannot amend a day.
         const current = publicSnapshot(JSON.parse(await env.STOCKS.get(key)), today);
-        if (current.updated === today) return empty(204);
+        if (current.updated === today) return acknowledge(current, upload);
         checkPrevious(current, upload.changes);
+        const staged = await env.STOCKS.get(pending);
+        if (staged) {
+          const saved = publicSnapshot(JSON.parse(staged), today);
+          if (saved.updated === today) return acknowledge(saved, upload);
+        }
         next.history = [{ date: today, changes: upload.changes }];
-        await env.STOCKS.put(pending, JSON.stringify(next), { expirationTtl: 86400 });
+        await env.STOCKS.put(pending, JSON.stringify(next), { expirationTtl: 3 * 86400 });
       }
       return empty(204);
     } catch {
@@ -100,16 +113,17 @@ export default {
     }
   },
 
-  // Google sends the rounded export before the 04:00 UTC run. Later cron
-  // runs can recover a delayed delivery, but never replace a published day.
+  // Recovery runs can only promote an authenticated export from the first
+  // of this same month. Later days cannot submit or amend an export.
   async scheduled(controller, env) {
     const today = day(controller.scheduledTime);
-    if (!today.endsWith('-01')) return;
+    if (!/-0[123]$/.test(today)) return;
+    const first = today.slice(0, 8) + '01';
     try {
       const current = publicSnapshot(JSON.parse(await env.STOCKS.get(key)), today);
-      if (current.updated === today) return;
+      if (current.updated >= first) return;
       const next = publicSnapshot(JSON.parse(await env.STOCKS.get(pending)), today);
-      if (next.updated !== today || next.history?.length !== 1) throw new Error('Stale export');
+      if (next.updated !== first || next.history?.length !== 1) throw new Error('Stale export');
       checkPrevious(current, next.history[0].changes);
       // Commit the new holdings and log in one write. Only keep quiet months
       // while they are current, so long stretches without trades stay compact.

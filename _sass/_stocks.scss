@@ -462,6 +462,7 @@ $series: () !default;
   break-inside: avoid;
 
   p { margin: 0; }
+  .returns-through { color: var(--muted); }
   & + & { margin-top: 2.5rem; }
 }
 
