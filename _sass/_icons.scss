@@ -1,3 +1,4 @@
+@use "sass:list";
 @use "sass:string";
 
 /*! Icons subsetted from Font Awesome Free 6.7.2 © 2024 Fonticons, Inc. (SIL OFL 1.1). */
@@ -46,6 +47,17 @@ $site-brand-icons: (
   youtube: "\f167",
 );
 
+// One download for the theme, profile and RSS. Keep the optional faces off
+// these elements entirely, since WebKit may request fallback families too.
+$site-common-icons: (briefcase, envelope, linkedin, map-marker, moon, rss, sun);
+
+@font-face {
+  font-family: "Chojecki Icons";
+  font-weight: 400 900;
+  font-display: block;
+  src: url("../webfonts/site-icons.woff2") format("woff2");
+}
+
 @font-face {
   font-family: "Chojecki Icons Solid";
   font-style: normal;
@@ -92,6 +104,9 @@ $site-brand-icons: (
   @each $name, $glyph in $icons {
     .fa-#{$name} {
       --fa: #{string.unquote('"#{$glyph}"')};
+      @if list.index($site-common-icons, $name) {
+        font-family: "Chojecki Icons";
+      }
     }
   }
 }

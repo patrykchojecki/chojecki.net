@@ -5,8 +5,64 @@ const desktop = { width: 1280, height: 800 };
 
 test.beforeEach(async ({ page }) => {
   // Keep the tests offline and exercise the Xbox artwork fallback.
-  await page.route('https://**', route => route.abort());
+  await page.route(/^https:\/\//, route => route.abort());
   page.on('pageerror', error => { throw error; });
+});
+
+test('the profile and both themes share a single icon font', async ({ page }) => {
+  const fonts = [];
+  page.on('request', request => {
+    if (request.url().endsWith('.woff2')) fonts.push(request.url());
+  });
+  await page.setViewportSize(desktop);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('.fa-linkedin')).toBeVisible();
+  await page.getByRole('button', { name: 'Dark mode' }).click();
+  await expect(page.locator('.fa-sun')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const preload = page.locator('link[rel="preload"][as="font"]');
+  expect(fonts).toEqual([await preload.evaluate(link => link.href)]);
+});
+
+test('Xbox thumbnails retry the original before showing initials', async ({ page }) => {
+  const requests = [];
+  await page.route(/^https:\/\//, route => {
+    const url = route.request().url();
+    requests.push(url);
+    // Let only the unscaled profile image succeed.
+    if (url.endsWith('&format=png')) return route.fulfill({ path: 'images/profile.png' });
+    return route.abort();
+  });
+  await page.goto('/now/');
+  await page.locator('.xbox-activity').scrollIntoViewIfNeeded();
+  const avatar = page.locator('.xbox-activity__avatar');
+  const original = await avatar.getAttribute('src');
+  await expect.poll(() => avatar.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  expect(requests.filter(url => url.startsWith(original))).toEqual([original + '&h=64', original]);
+  await expect(avatar).toBeVisible();
+  const cover = page.locator('.xbox-activity__art').first();
+  await expect(cover).toHaveJSProperty('hidden', true);
+  await expect(page.locator('.xbox-activity__row .xbox-activity__media-fallback').first()).toBeVisible();
+});
+
+test.describe('high-density phone artwork', () => {
+  test.use({ viewport: phone, deviceScaleFactor: 3 });
+
+  test('the image choice follows each icon’s displayed size', async ({ page }) => {
+    await page.goto('/projects/');
+    for (const [slug, width] of [['cherry-currency', 480], ['cherry-tabs', 768]]) {
+      const icon = page.locator('#' + slug + ' img');
+      await icon.scrollIntoViewIfNeeded();
+      await icon.evaluate(img => img.decode());
+      expect(await icon.evaluate(img => img.currentSrc)).toContain(slug + '-' + width);
+    }
+
+    await page.goto('/stocks/');
+    const cherries = page.locator('.stock-intro img');
+    await cherries.evaluate(img => img.decode());
+    expect(await cherries.evaluate(img => img.currentSrc)).toMatch(/\/stock-cherries(?:\.[a-f0-9]{16})?\.avif$/);
+  });
 });
 
 test('mobile content stays put while the menus load', async ({ page }) => {
@@ -182,7 +238,9 @@ test('both return charts follow the benchmark being read', async ({ page }) => {
 
 test('company marks load locally and bar lengths match the weights on desktop and phones', async ({ page }) => {
   await page.goto('/stocks/');
-  await expect(page.locator('.stock-intro img')).toHaveJSProperty('naturalWidth', 576);
+  const cherries = page.locator('.stock-intro img');
+  await cherries.evaluate(img => img.decode());
+  expect(await cherries.evaluate(img => img.currentSrc)).toContain('/stock-cherries-324.');
   for (const viewport of [desktop, phone]) {
     await page.setViewportSize(viewport);
     const marks = page.locator('.stock-mark use, .stock-pie use');

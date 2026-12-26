@@ -48,6 +48,18 @@ html[data-theme="dark"] #main.cherrycurrency {
   --cherry-mascot: url("/images/cherrycurrency/mascot-dark.webp");
 }
 
+// The largest mascot is 10.5rem (158px). Use the journal artwork at 1x
+// and keep the full 336px originals for higher densities and zoom.
+@media (max-resolution: 1dppx) {
+  #main.cherrycurrency {
+    --cherry-mascot: url("/images/cherrycurrency/mascot-light-174.webp");
+  }
+
+  html[data-theme="dark"] #main.cherrycurrency {
+    --cherry-mascot: url("/images/cherrycurrency/mascot-dark-174.webp");
+  }
+}
+
 .cherrycurrency__surface {
   background: linear-gradient(145deg, var(--cherry-ground) 10%, var(--cherry-backdrop));
   border: 1px solid var(--cherry-divider);

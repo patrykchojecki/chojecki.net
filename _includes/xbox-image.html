@@ -1,0 +1,15 @@
+{% if include.url %}
+  {% assign sources = include.url | xbox_srcset: include.kind %}
+  <img
+    class="xbox-activity__{{ include.kind }}"
+    src="{{ include.url | escape }}"
+    {% if sources %}srcset="{{ sources | escape }}"{% endif %}
+    alt=""
+    width="{{ include.size }}"
+    height="{{ include.size }}"
+    loading="lazy"
+    decoding="async"
+    referrerpolicy="no-referrer"
+    data-resilient-image
+  >
+{% endif %}

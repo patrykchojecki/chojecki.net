@@ -113,6 +113,23 @@ class CloudflareTests(unittest.TestCase):
         stylesheet = self.root / second["/assets/css/main.css"].lstrip("/")
         self.assertIn(second["/images/mascot.webp"], stylesheet.read_text())
 
+    def test_inline_styles_version_images_without_invalidating_shared_css(self):
+        (self.root / "images").mkdir()
+        picture = self.root / "images/mascot.webp"
+        picture.write_bytes(b"first")
+        (self.root / "now").mkdir()
+        page = self.root / "now/index.html"
+        example = '<p>url("../images/mascot.webp")</p>'
+        page.write_text(self.html + '<style>\n.art{background:url("../images/mascot.webp")}\n</style>' + example)
+        first = optimize(self.root)
+        picture.write_bytes(b"second")
+        second = optimize(self.root)
+        self.assertNotEqual(first["/images/mascot.webp"], second["/images/mascot.webp"])
+        self.assertEqual(first["/assets/css/main.css"], second["/assets/css/main.css"])
+        self.assertIn(f'url("{second["/images/mascot.webp"]}")', page.read_text())
+        self.assertIn(example, page.read_text())
+        self.assertEqual(optimize(self.root), second)
+
     def test_script_changes_invalidate_the_cached_url_but_not_css(self):
         project_page = self.root / "projects.html"
         script = "/assets/js/main.min.js"

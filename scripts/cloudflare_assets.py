@@ -15,6 +15,7 @@ STOCKS_POLICY = (
 )
 FINGERPRINT = re.compile(r"\.[0-9a-f]{16}(?=\.[^.]+$)")
 CSS_URL = re.compile(r"url\(\s*(['\"]?)([^)'\"]+)\1\s*\)")
+INLINE_STYLE = re.compile(r"<style>.*?</style>", re.DOTALL)
 HTML_ASSET = re.compile(
     r"(?P<quote>['\"])(?:https://chojecki\.net)?"
     r"(?P<path>/assets/(?:css|js|webfonts)/[^'\"?#\s]+)"
@@ -66,9 +67,9 @@ def optimize(root):
             publish(source, source.read_bytes())
         return mapping.get(original)
 
-    def css_reference(match):
+    def css_reference(match, base):
         reference = match[2].strip()
-        url = urlsplit(urljoin("https://chojecki.net/assets/css/main.css", reference))
+        url = urlsplit(urljoin(base, reference))
         if url.scheme not in {"http", "https"} or url.netloc != "chojecki.net":
             return match[0]
         target = (root / url.path.lstrip("/")).resolve()
@@ -81,7 +82,11 @@ def optimize(root):
             replacement += "#" + url.fragment
         return f'url("{replacement}")'
 
-    publish(css, CSS_URL.sub(css_reference, css.read_text()).encode())
+    def version_css(text, source):
+        base = "https://chojecki.net/" + source.relative_to(root).as_posix()
+        return CSS_URL.sub(lambda match: css_reference(match, base), text)
+
+    publish(css, version_css(css.read_text(), css).encode())
     stylesheet = mapping["/assets/css/main.css"]
     hints = []
 
@@ -97,6 +102,7 @@ def optimize(root):
     for page in sorted(root.rglob("*.html")):
         text = HTML_ASSET.sub(html_reference, page.read_text())
         text = IMAGE_TAG.sub(lambda tag: IMAGE_URL.sub(html_image, tag[0]), text)
+        text = INLINE_STYLE.sub(lambda tag: version_css(tag[0], page), text)
         page.write_text(text)
         if stylesheet in text:
             relative = page.relative_to(root).as_posix()

@@ -38,7 +38,10 @@ performance:
 
 <div class="stock-intro">
   <picture>
-    <source type="image/avif" srcset="{{ '/images/stock-cherries.avif' | relative_url }}">
+    {% comment %}Match the 30% and 31% illustration widths in _stocks.scss, accounting for the page gutters.{% endcomment %}
+    <source type="image/avif"
+      srcset="{{ '/images/stock-cherries-324.avif' | relative_url }} 324w, {{ '/images/stock-cherries.avif' | relative_url }} 576w"
+      sizes="(max-width: 460px) calc(30vw - 8px), min(31vw, 14rem)">
     <img src="{{ '/images/stock-cherries.webp' | relative_url }}" alt="" width="576" height="384" fetchpriority="high">
   </picture>
   {% include last-updated.html %}

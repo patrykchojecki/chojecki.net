@@ -126,6 +126,7 @@
 
 .project-card__title {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: $type-size-4;
   font-weight: 600;
   letter-spacing: -0.015em;
@@ -184,4 +185,8 @@ html[data-theme="dark"] {
     max-width: 100%;
     min-width: 0;
   }
+}
+
+@media (forced-colors: active) {
+  .project-card { border-color: CanvasText; }
 }

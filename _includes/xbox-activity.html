@@ -24,19 +24,7 @@
   <div class="xbox-activity__profile">
     <span class="xbox-activity__media xbox-activity__media--avatar" aria-hidden="true">
       <span class="xbox-activity__media-fallback">{{ xbox.profile.gamertag | slice: 0 | upcase | escape }}</span>
-      {% if xbox.profile.avatarUrl %}
-        <img
-          class="xbox-activity__avatar"
-          src="{{ xbox.profile.avatarUrl | escape }}"
-          alt=""
-          width="64"
-          height="64"
-          loading="lazy"
-          decoding="async"
-          referrerpolicy="no-referrer"
-          data-resilient-image
-        >
-      {% endif %}
+      {% include xbox-image.html url=xbox.profile.avatarUrl kind="avatar" size=64 %}
     </span>
     <div class="xbox-activity__profile-copy">
       <p class="xbox-activity__gamertag">{{ xbox.profile.gamertag | escape }}</p>
@@ -60,19 +48,7 @@
   <div class="xbox-activity__row">
     <span class="xbox-activity__media xbox-activity__media--art" aria-hidden="true">
       <span class="xbox-activity__media-fallback">{{ xbox.game.name | slice: 0 | upcase | escape }}</span>
-      {% if xbox.game.imageUrl %}
-        <img
-          class="xbox-activity__art"
-          src="{{ xbox.game.imageUrl | escape }}"
-          alt=""
-          width="84"
-          height="84"
-          loading="lazy"
-          decoding="async"
-          referrerpolicy="no-referrer"
-          data-resilient-image
-        >
-      {% endif %}
+      {% include xbox-image.html url=xbox.game.imageUrl kind="art" size=84 %}
     </span>
     <div class="xbox-activity__row-copy">
       <p class="xbox-activity__label">Last played</p>
@@ -90,19 +66,7 @@
     <div class="xbox-activity__row">
       <span class="xbox-activity__media xbox-activity__media--art" aria-hidden="true">
         <span class="xbox-activity__media-fallback">{{ xbox.achievement.name | slice: 0 | upcase | escape }}</span>
-        {% if xbox.achievement.imageUrl %}
-          <img
-            class="xbox-activity__art"
-            src="{{ xbox.achievement.imageUrl | escape }}"
-            alt=""
-            width="84"
-            height="84"
-            loading="lazy"
-            decoding="async"
-            referrerpolicy="no-referrer"
-            data-resilient-image
-          >
-        {% endif %}
+        {% include xbox-image.html url=xbox.achievement.imageUrl kind="art" size=84 %}
       </span>
       <div class="xbox-activity__row-copy">
         <p class="xbox-activity__label">Latest unlock</p>

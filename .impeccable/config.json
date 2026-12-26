@@ -201,6 +201,15 @@
         ],
         "createdAt": "2026-12-24T14:16:20.848Z",
         "reason": "Codex reviewed the existing Skip to main content link in _layouts/default.html. This translucent black shadow separates the keyboard-focus overlay from page content and is independent of the icon palette."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "chojecki icons",
+        "files": [
+          "_sass/_icons.scss"
+        ],
+        "createdAt": "2026-12-26T09:55:06.621Z",
+        "reason": "Codex verified the seven glyphs come from the existing Font Awesome subsets. The new font draws only icons and leaves all text in the system font."
       }
     ]
   }

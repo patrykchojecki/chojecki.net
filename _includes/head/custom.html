@@ -1,16 +1,20 @@
 {% include base_path %}
 
-<!-- start custom head snippets -->
-
-{% if page.url == '/stocks/' %}
-  {% capture stock_styles %}
+{% comment %}Inline the section's Sass so other pages skip it and no second stylesheet blocks painting.{% endcomment %}
+{% assign section = page.url | split: '/' | slice: 1 | first %}
+{% capture page_styles %}
+  {% case section %}
+  {% when 'cv', 'projects', 'now', 'cherrycurrency' %}
+    @use "{{ section }}";
+  {% when 'stocks' %}
     @use "stocks" with (
       $holding-count: {{ site.data.stocks.holdings.size }},
       $series: ({{ page.series | map: "key" | join: ", " }})
     );
-  {% endcapture %}
-  <style>{{ stock_styles | scssify }}</style>
-{% endif %}
+  {% endcase %}
+{% endcapture %}
+{% assign page_styles = page_styles | strip %}
+{% unless page_styles == empty %}<style>{{ page_styles | scssify }}</style>{% endunless %}
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍒</text></svg>">
 
@@ -21,5 +25,3 @@
 <link rel="me" href="https://mastodon.world/@cherrysandwich">
 {% endcomment %}
 <link rel="alternate" type="text/plain" title="LLM-readable site summary" href="{{ site.url }}{{ site.baseurl }}/llms.txt">
-
-<!-- end custom head snippets -->

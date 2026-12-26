@@ -1,23 +1,21 @@
 {% include base_path %}
 
 <meta charset="utf-8">
-
-<!-- Theme: apply before stylesheet to prevent flash of unstyled content -->
-<meta name="theme-color" content="#de7536">
-{% include theme-bootstrap.html %}
-
-<!-- SEO -->
-{% include seo.html %}
-
-<link href="{{ '/feed.xml' | relative_url }}" type="application/rss+xml" rel="alternate" title="{{ site.title | escape }} — Now">
-<link rel="manifest" href="{{ base_path }}/images/manifest.json">
-
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
-<!-- For all browsers -->
+{% comment %}Apply the theme before loading styles to avoid a flash on first paint.{% endcomment %}
+<meta name="theme-color" content="#de7536">
+{% include theme-bootstrap.html %}
+
 {% assign asset_version = site.github.build_revision | default: site.asset_version %}
 {% unless asset_version %}{% assign asset_version = site.time | date: '%s' %}{% endunless %}
 <link rel="stylesheet" href="{{ base_path }}/assets/css/main.css?v={{ asset_version }}">
+<link rel="preload" href="{{ base_path }}/assets/webfonts/site-icons.woff2" as="font" type="font/woff2" crossorigin>
 <script src="{{ base_path }}/assets/js/main.min.js?v={{ asset_version }}" defer></script>
+
+{% include seo.html %}
+
+<link href="{{ '/feed.xml' | relative_url }}" type="application/rss+xml" rel="alternate" title="{{ site.title | escape }} — Now">
+<link rel="manifest" href="{{ base_path }}/images/manifest.json">

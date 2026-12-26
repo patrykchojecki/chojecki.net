@@ -228,10 +228,15 @@
 
   for (const image of document.querySelectorAll('img[data-resilient-image]')) {
     function showFallback() {
-      image.hidden = true;
+      // A CDN can reject a thumbnail while the original still works.
+      if (image.srcset && image.currentSrc !== image.src) {
+        image.removeAttribute('srcset');
+      } else {
+        image.hidden = true;
+      }
     }
 
+    image.addEventListener('error', showFallback);
     if (image.complete && !image.naturalWidth) showFallback();
-    else image.addEventListener('error', showFallback, { once: true });
   }
 }());

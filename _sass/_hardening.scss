@@ -6,12 +6,8 @@
 
 .page__title,
 .archive__item-title,
-.project-card__title,
 .author__name,
 .author__bio,
-.xbox-activity__gamertag,
-.xbox-activity__name,
-.xbox-activity__game-name,
 .page__content a,
 .archive a {
   overflow-wrap: anywhere;
@@ -31,10 +27,6 @@
 .author__urls li {
   min-width: 0;
   white-space: normal;
-}
-
-[data-resilient-image][hidden] {
-  display: none;
 }
 
 .page__title--home {
@@ -107,17 +99,6 @@
 @media (forced-colors: active) {
   .site-progress {
     background: Highlight;
-  }
-
-  .project-card,
-  .xbox-activity__row,
-  .xbox-activity__activity,
-  .xbox-activity__game-name {
-    border-color: CanvasText;
-  }
-
-  .xbox-activity__status-dot {
-    border: 1px solid CanvasText;
   }
 }
 
