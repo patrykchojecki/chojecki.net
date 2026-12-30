@@ -219,7 +219,9 @@ test('Cherry Tabs, help and privacy work without scripts or a login', async ({ b
   const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: phone });
   try {
     await page.goto('/projects/');
-    await page.getByRole('link', { name: 'Visit the Cherry Tabs live site' }).click();
+    const learnMore = page.getByRole('link', { name: 'Learn more about Cherry Tabs', exact: true });
+    await expect(learnMore).toHaveText('Learn more');
+    await learnMore.click();
     const main = page.getByRole('main');
     await expect(main.locator('h1')).toHaveText('Cherry Tabs');
     await main.getByRole('navigation', { name: 'Choose a screenshot' }).getByRole('link', { name: 'Insights' }).click();
