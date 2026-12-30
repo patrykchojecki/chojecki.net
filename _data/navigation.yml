@@ -7,7 +7,7 @@ main:
 
   - title: "Projects"
     url: /projects/
-    section: cherrycurrency
+    sections: [cherrycurrency, cherrytabs]
 
   - title: "Stocks"
     url: /stocks/

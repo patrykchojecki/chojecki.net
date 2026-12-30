@@ -1,0 +1,22 @@
+<main id="main" class="cherry-app cherry-app--document" tabindex="-1">
+  <header class="cherry-app__document-header cherry-app__surface">
+    <div>
+      <a class="cherry-app__home" href="{{ include.home | relative_url }}">{{ include.name | escape }}</a>
+      <h1>{{ page.heading | escape }}</h1>
+    </div>
+    <div class="cherry-app__mascot" aria-hidden="true"></div>
+  </header>
+
+  <div class="cherry-app__document-content">
+    {% if page.other_url %}
+    <a class="cherry-app__related" href="{{ page.other_url | relative_url }}">{{ page.other_title | escape }}</a>
+    {% endif %}
+    {{ content }}
+    {% if page.other_url %}
+    <nav aria-label="{{ include.name | escape }}">
+      <a href="#main">Back to top ↑</a>
+      <a href="{{ page.other_url | relative_url }}">{{ page.other_title | escape }}</a>
+    </nav>
+    {% endif %}
+  </div>
+</main>

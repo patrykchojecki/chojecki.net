@@ -15,7 +15,7 @@
           {% assign section = page.url | split: "/" | slice: 1 | first %}
           {% for link in site.data.navigation.main %}
             <li class="masthead__menu-item">
-              <a href="{{ link.url | relative_url }}"{% if page.url == link.url %} aria-current="page"{% elsif link.section and section == link.section %} aria-current="true"{% endif %}>{{ link.title | escape }}</a>
+              <a href="{{ link.url | relative_url }}"{% if page.url == link.url %} aria-current="page"{% elsif link.sections contains section %} aria-current="true"{% endif %}>{{ link.title | escape }}</a>
             </li>
           {% endfor %}
         </ul>

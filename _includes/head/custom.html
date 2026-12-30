@@ -4,8 +4,10 @@
 {% assign section = page.url | split: '/' | slice: 1 | first %}
 {% capture page_styles %}
   {% case section %}
-  {% when 'cv', 'projects', 'now', 'cherrycurrency', 'cherrytabs' %}
+  {% when 'cv', 'projects', 'now' %}
     @use "{{ section }}";
+  {% when 'cherrycurrency', 'cherrytabs' %}
+    @use "cherry-app" with ($app: "{{ section }}");
   {% when 'stocks' %}
     @use "stocks" with (
       $holding-count: {{ site.data.stocks.holdings.size }},

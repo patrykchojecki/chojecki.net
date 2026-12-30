@@ -2,23 +2,4 @@
 layout: default
 ---
 
-<main id="main" class="cherrytabs" tabindex="-1">
-  <header>
-    <div>
-      <a href="{{ '/projects/#cherry-tabs' | relative_url }}">Cherry Tabs</a>
-      <h1>{{ page.heading | escape }}</h1>
-    </div>
-    <picture>
-      <source type="image/avif" srcset="{{ '/images/projects/cherry-tabs-480.avif' | relative_url }}">
-      <img src="{{ '/images/projects/cherry-tabs.png' | relative_url }}" alt="" width="112" height="112">
-    </picture>
-  </header>
-  <div class="cherrytabs__body">
-    <a class="cherrytabs__related" href="{{ page.other_url | relative_url }}">{{ page.other_title | escape }}</a>
-    {{ content }}
-    <nav aria-label="Cherry Tabs">
-      <a href="#main">Back to top ↑</a>
-      <a href="{{ page.other_url | relative_url }}">{{ page.other_title | escape }}</a>
-    </nav>
-  </div>
-</main>
+{% include cherry-app-info.html name="Cherry Tabs" home="/cherrytabs/" %}

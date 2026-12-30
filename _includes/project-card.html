@@ -33,16 +33,13 @@
       <p class="project-card__summary">{{ project.summary }}</p>
     {% endif %}
 
-    {% if project.github or project.demo or project.support %}
+    {% if project.github or project.demo %}
     <div class="project-card__links">
       {% if project.github %}
         <a href="{{ project.github }}" aria-label="View {{ project.title | escape }} on GitHub">GitHub</a>
       {% endif %}
       {% if project.demo %}
         <a href="{{ project.demo }}" aria-label="Visit the {{ project.title | escape }} live site">Live site</a>
-      {% endif %}
-      {% if project.support %}
-        <a href="{{ project.support | relative_url }}" aria-label="Help and support for {{ project.title | escape }}">Help &amp; support</a>
       {% endif %}
     </div>
     {% endif %}

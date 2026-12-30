@@ -95,7 +95,7 @@ test('mobile navigation and contacts recover when the bundle fails', async ({ pa
 
 test('the public pages fit narrow phones, tablets and desktop screens', async ({ page }) => {
   for (const path of ['/', '/cv/', '/projects/', '/stocks/', '/now/', '/cherrycurrency/',
-    '/cherrycurrency/privacy/', '/cherrycurrency/support/', '/cherrytabs/support/', '/cherrytabs/privacy/',
+    '/cherrycurrency/privacy/', '/cherrycurrency/support/', '/cherrytabs/', '/cherrytabs/support/', '/cherrytabs/privacy/',
     '/terms/', '/sitemap/', '/404.html']) {
     await page.goto(path);
     await expect(page.getByRole('main')).toBeVisible();
@@ -121,7 +121,7 @@ test('the public pages fit narrow phones, tablets and desktop screens', async ({
 test('enlarged text reflows without horizontal scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   for (const path of ['/stocks/', '/terms/', '/cherrycurrency/', '/cherrycurrency/support/', '/cherrycurrency/privacy/',
-    '/cherrytabs/support/', '/cherrytabs/privacy/']) {
+    '/cherrytabs/', '/cherrytabs/support/', '/cherrytabs/privacy/']) {
     await page.goto(path);
     await page.addStyleTag({ content: 'html { font-size: 28px; }' });
     await page.getByRole('button', { name: 'More pages' }).click();
@@ -130,12 +130,34 @@ test('enlarged text reflows without horizontal scrolling', async ({ page }) => {
   }
 });
 
-test('Cherry Tabs help and privacy work without scripts or a login', async ({ browser, baseURL }) => {
+test('Cherry app pages show the right example and mascot in both themes', async ({ page }) => {
+  for (const [app, amount] of [['cherrytabs', '$9.00'], ['cherrycurrency', '100.00']]) {
+    await page.goto('/' + app + '/');
+    await expect(page.locator('#site-nav [aria-current="true"]')).toHaveText('Projects');
+    await expect(page.locator('figure .cherry-app__highlight')).toHaveText(amount);
+    for (const theme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: theme });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      const source = await page.locator('.cherry-app__mascot').evaluate(async mascot => {
+        const image = new Image();
+        image.src = getComputedStyle(mascot).backgroundImage.match(/url\(["']?(.*?)["']?\)/)[1];
+        await image.decode();
+        return new URL(image.src).pathname;
+      });
+      expect(source).toContain('/images/' + app + '/mascot-' + theme);
+    }
+  }
+});
+
+test('Cherry Tabs, help and privacy work without scripts or a login', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: phone });
   try {
     await page.goto('/projects/');
-    await page.getByRole('link', { name: 'Help and support for Cherry Tabs' }).click();
+    await page.getByRole('link', { name: 'Visit the Cherry Tabs live site' }).click();
     const main = page.getByRole('main');
+    await expect(main.locator('h1')).toHaveText('Cherry Tabs');
+    await expect(main.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/cherrytabs/privacy/');
+    await main.getByRole('link', { name: 'Help & Support' }).click();
     await expect(main.getByRole('heading', { level: 1 })).toHaveText('Help & Support');
     await expect(main.locator('a[href="mailto:help@chojecki.net"]')).toBeVisible();
     await main.getByText('On this page').click();
@@ -143,10 +165,34 @@ test('Cherry Tabs help and privacy work without scripts or a login', async ({ br
     await expect(main.locator('h2:target')).toBeInViewport();
     await main.getByRole('link', { name: 'Privacy policy' }).first().click();
     await expect(main.getByRole('heading', { level: 1 })).toHaveText('Privacy Policy');
+    await expect(main.locator('h2').first()).toHaveText('Summary');
+    await expect(main.locator('#summary + p')).toContainText('without names or amounts');
     await expect(main.getByRole('heading', { name: 'Testing with TestFlight' })).toBeVisible();
     await expect(main.locator('a[href="mailto:help@chojecki.net"]').first()).toBeVisible();
     await main.getByRole('link', { name: 'Help & support' }).last().click();
     await expect(page).toHaveURL(/\/cherrytabs\/support\/$/);
+    await main.getByRole('link', { name: 'Cherry Tabs', exact: true }).click();
+    await expect(page).toHaveURL(/\/cherrytabs\/$/);
+  } finally {
+    await page.close();
+  }
+});
+
+test('Cherry Currency contents link to every section without scripts', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: phone });
+  try {
+    const main = page.getByRole('main');
+    for (const [slug, heading] of [['support', 'Where rates come from'], ['privacy', 'Exchange rates']]) {
+      await page.goto('/cherrycurrency/' + slug + '/');
+      await main.getByText('On this page').click();
+      const links = main.locator('details a');
+      expect(await links.allTextContents()).toEqual(await main.locator('h2').allTextContents());
+      await main.getByRole('link', { name: heading, exact: true }).click();
+      await expect(main.locator('h2:target')).toHaveText(heading);
+      await expect(main.locator('h2:target')).toBeInViewport();
+    }
+    await expect(main.getByText(/malformed request/)).toContainText('rotating error log');
+    await expect(main.getByRole('link', { name: 'Frankfurter API FAQ' })).toHaveAttribute('href', 'https://frankfurter.dev/#faq');
   } finally {
     await page.close();
   }
