@@ -130,11 +130,11 @@ test('enlarged text reflows without horizontal scrolling', async ({ page }) => {
   }
 });
 
-test('Cherry app pages show the right example and mascot in both themes', async ({ page }) => {
-  for (const [app, amount] of [['cherrytabs', '$9.00'], ['cherrycurrency', '100.00']]) {
-    await page.goto('/' + app + '/');
+test('Cherry Currency and Cherry Tabs help use their own artwork in both themes', async ({ page }) => {
+  for (const [app, path] of [['cherrytabs', '/cherrytabs/support/'], ['cherrycurrency', '/cherrycurrency/']]) {
+    await page.goto(path);
     await expect(page.locator('#site-nav [aria-current="true"]')).toHaveText('Projects');
-    await expect(page.locator('figure .cherry-app__highlight')).toHaveText(amount);
+    if (app === 'cherrycurrency') await expect(page.locator('figure .cherry-app__highlight')).toHaveText('100.00');
     for (const theme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: theme });
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -149,6 +149,58 @@ test('Cherry app pages show the right example and mascot in both themes', async 
   }
 });
 
+test('Cherry Tabs leads with the app and keeps the selected screen across themes', async ({ page }) => {
+  await page.setViewportSize(phone);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/cherrytabs/');
+  await expect(page.locator('#site-nav [aria-current="true"]')).toHaveText('Projects');
+  const gallery = page.getByRole('region', { name: 'Cherry Tabs screenshots' });
+  const screen = gallery.locator('.cherry-screens__slide:not([inert])').getByRole('link');
+  await expect(screen).toBeInViewport({ ratio: 0.75 });
+  await expect(page.getByRole('heading', { name: 'Free to use. No ads.' })).not.toBeInViewport();
+  await gallery.scrollIntoViewIfNeeded();
+  const ids = ['expenses', 'split', 'insights', 'recap', 'voice', 'currencies'];
+  for (const [index, id] of ids.entries()) {
+    await expect(gallery.locator('small')).toHaveText((index + 1) + ' of ' + ids.length);
+    await expect(screen).toHaveAttribute('href', '/images/cherrytabs/' + id + '-light.webp');
+    await expect(screen).toBeInViewport({ ratio: 0.99 });
+    await expect.poll(() => screen.locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+    await gallery.getByRole('button', { name: 'Next screenshot' }).click();
+  }
+  await expect(screen).toHaveAccessibleName(/^Open full-size Expenses screenshot/);
+  await gallery.getByRole('button', { name: 'Previous screenshot' }).click();
+  await expect(screen).toHaveAccessibleName(/^Open full-size Currencies screenshot/);
+  await page.getByRole('button', { name: 'Dark mode' }).click();
+  await expect(screen).toHaveAttribute('href', '/images/cherrytabs/currencies-dark.webp');
+  await expect.poll(() => screen.locator('img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+});
+
+test('Cherry Tabs keeps keyboard focus and the caption in sync with scrolling', async ({ page }) => {
+  await page.setViewportSize(desktop);
+  await page.goto('/cherrytabs/');
+  const gallery = page.getByRole('region', { name: 'Cherry Tabs screenshots' });
+  const screen = gallery.locator('.cherry-screens__slide:not([inert])').getByRole('link');
+  await expect(gallery).toBeInViewport({ ratio: 0.99 });
+  await screen.press('ArrowRight');
+  await expect(gallery.locator('[aria-live]')).toContainText('Split an expense');
+  await expect(screen).toBeFocused();
+  await expect(screen).toBeInViewport({ ratio: 0.99 });
+  await screen.press('ArrowLeft');
+  await expect(screen).toHaveAccessibleName(/^Open full-size Expenses screenshot/);
+  await expect(screen).toBeInViewport({ ratio: 0.99 });
+  await gallery.locator('#app-screens').evaluate(track => { track.scrollLeft = track.clientWidth * 2; });
+  await expect(gallery.locator('[aria-live]')).toContainText('Insights');
+  await expect(screen).toHaveAccessibleName(/^Open full-size Insights screenshot/);
+  await expect(screen).toBeInViewport({ ratio: 0.99 });
+  for (const viewport of [phone, { width: phone.height, height: phone.width }, phone]) {
+    await page.setViewportSize(viewport);
+    await expect.poll(() => gallery.locator('#app-screens').evaluate(track =>
+      Math.abs(track.scrollLeft - track.getBoundingClientRect().width * 2)
+    )).toBeLessThan(1);
+    await expect(screen).toHaveAccessibleName(/^Open full-size Insights screenshot/);
+  }
+});
+
 test('Cherry Tabs, help and privacy work without scripts or a login', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: phone });
   try {
@@ -156,6 +208,10 @@ test('Cherry Tabs, help and privacy work without scripts or a login', async ({ b
     await page.getByRole('link', { name: 'Visit the Cherry Tabs live site' }).click();
     const main = page.getByRole('main');
     await expect(main.locator('h1')).toHaveText('Cherry Tabs');
+    await main.getByRole('navigation', { name: 'Choose a screenshot' }).getByRole('link', { name: 'Insights' }).click();
+    const insights = main.getByRole('link', { name: /^Open full-size Insights screenshot/ });
+    await expect(insights).toBeInViewport({ ratio: 0.75 });
+    await expect(insights).toHaveAttribute('href', '/images/cherrytabs/insights-light.webp');
     await expect(main.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/cherrytabs/privacy/');
     await main.getByRole('link', { name: 'Help & Support' }).click();
     await expect(main.getByRole('heading', { level: 1 })).toHaveText('Help & Support');

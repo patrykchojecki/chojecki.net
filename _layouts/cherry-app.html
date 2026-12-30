@@ -3,11 +3,18 @@ layout: default
 ---
 
 <main id="main" class="cherry-app" tabindex="-1">
-  <div class="cherry-app__hero cherry-app__surface">
-    <div>
+  <div class="cherry-app__hero cherry-app__surface{% if page.screens %} cherry-app__hero--screens{% endif %}">
+    <div class="cherry-app__intro">
       <h1>{{ page.title | escape }}</h1>
       <h2 class="cherry-app__lead">{{ page.headline | escape }}</h2>
       <p class="cherry-app__description">{{ page.intro | escape }}</p>
+    </div>
+
+    {% if page.screens %}
+      {% include cherry-app-screens.html %}
+    {% endif %}
+
+    <div class="cherry-app__details">
       <h2 class="cherry-app__lead">{{ page.pricing_heading | escape }}</h2>
       <p class="cherry-app__description">{{ page.pricing | escape }}</p>
       <nav class="cherry-app__links" aria-label="{{ page.title | escape }} information">
@@ -16,6 +23,7 @@ layout: default
       </nav>
     </div>
 
+    {% if page.example %}
     <figure class="cherry-app__preview" aria-label="{{ page.example_label | escape }}">
       <div class="cherry-app__mascot" aria-hidden="true"></div>
       <dl class="cherry-app__items">
@@ -27,5 +35,6 @@ layout: default
         {% endfor %}
       </dl>
     </figure>
+    {% endif %}
   </div>
 </main>

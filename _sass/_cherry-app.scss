@@ -71,7 +71,7 @@ html[data-theme="dark"] #main.cherry-app {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
   align-items: center;
-  gap: clamp(2rem, 7vw, 6rem);
+  column-gap: clamp(2rem, 7vw, 6rem);
   padding: clamp(1.5rem, 5.75vw, 5rem);
 
   h1 {
@@ -290,9 +290,23 @@ html[data-theme="dark"] #main.cherry-app {
   }
 }
 
+// The product sits between the introduction and pricing in the mobile reading order.
+@media (width > 47rem) {
+  .cherry-app__intro { align-self: end; }
+  .cherry-app__details { align-self: start; }
+
+  .cherry-app__preview,
+  .cherry-screens {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+
 @media (max-width: 47rem) {
   .cherry-app__hero {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
+  }
+
+  .cherry-app__preview {
+    margin-top: 1.5rem;
   }
 }

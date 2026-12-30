@@ -8,6 +8,7 @@
     @use "{{ section }}";
   {% when 'cherrycurrency', 'cherrytabs' %}
     @use "cherry-app" with ($app: "{{ section }}");
+    {% if page.screens %}@use "cherry-screens";{% endif %}
   {% when 'stocks' %}
     @use "stocks" with (
       $holding-count: {{ site.data.stocks.holdings.size }},

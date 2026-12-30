@@ -148,6 +148,65 @@
     applyTheme();
   }
 
+  function initScreens(gallery) {
+    const track = gallery.querySelector('.cherry-screens__track');
+    const slides = Array.from(track.children);
+    const controls = gallery.querySelector('.cherry-screens__controls');
+    const [previous, next] = controls.querySelectorAll('button');
+    const title = controls.querySelector('span span');
+    const count = controls.querySelector('small');
+    let current = -1;
+    let width;
+
+    // Native scrolling, swipes and keyboard navigation all use the same snap points.
+    function sync() {
+      // Rotation can leave the old pixel offset halfway between two screens.
+      const newWidth = track.getBoundingClientRect().width;
+      if (newWidth !== width) {
+        width = newWidth;
+        if (current >= 0) {
+          track.scrollTo({ left: current * width, behavior: 'instant' });
+          return;
+        }
+      }
+      const index = Math.round(track.scrollLeft / width);
+      if (index === current || !slides[index]) return;
+      const focused = track.contains(document.activeElement);
+      current = index;
+      slides.forEach((slide, i) => { slide.inert = i !== index; });
+      title.textContent = slides[index].dataset.name;
+      count.textContent = (index + 1) + ' of ' + slides.length;
+      if (focused) {
+        const image = Array.from(slides[index].querySelectorAll('a')).find(link => link.offsetWidth);
+        if (image) image.focus({ preventScroll: true });
+      }
+    }
+
+    function move(step) {
+      const index = (current + step + slides.length) % slides.length;
+      // Wrap directly instead of scrolling past all the other screenshots.
+      track.scrollTo({
+        left: index * width,
+        behavior: Math.abs(index - current) > 1 ? 'instant' : 'auto',
+      });
+    }
+
+    previous.addEventListener('click', () => move(-1));
+    next.addEventListener('click', () => move(1));
+    gallery.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      move(event.key === 'ArrowLeft' ? -1 : 1);
+    });
+    track.addEventListener('scroll', sync);
+    if (window.ResizeObserver) new ResizeObserver(sync).observe(track);
+    else window.addEventListener('resize', sync);
+    sync();
+    gallery.querySelector('nav').hidden = true;
+    controls.hidden = false;
+  }
+
   function initProgress(bar) {
     const scroller = document.scrollingElement || root;
     const nativeTimeline = window.CSS && CSS.supports('animation-timeline: scroll(root block)');
@@ -222,6 +281,9 @@
 
   const theme = document.getElementById('theme-toggle');
   if (theme) initTheme(theme);
+
+  const screens = document.querySelector('.cherry-screens');
+  if (screens) initScreens(screens);
 
   const bar = document.querySelector('.site-progress');
   if (bar) initProgress(bar);

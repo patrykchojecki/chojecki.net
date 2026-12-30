@@ -1,0 +1,33 @@
+{% assign appearances = "light,dark" | split: "," %}
+<section class="cherry-screens" aria-label="{{ page.title | escape }} screenshots" aria-roledescription="carousel">
+  <div class="cherry-screens__track" id="app-screens">
+    {% for screen in page.screens %}
+    <div class="cherry-screens__slide" id="screen-{{ screen.id }}" data-name="{{ screen.name | escape }}">
+      {% for appearance in appearances %}
+        {% assign stem = "/images" | append: page.url | append: screen.id | append: "-" | append: appearance %}
+        {% assign full = stem | append: ".webp" | relative_url %}
+        {% assign half = stem | append: "-660.webp" | relative_url %}
+        <a class="cherry-screens__image cherry-screens__image--{{ appearance }}" href="{{ full }}">
+          <span class="visually-hidden">Open full-size {{ screen.name | escape }} screenshot. </span>
+          <img src="{{ half }}" srcset="{{ half }} 2x, {{ full }} 3x" width="660" height="1434"
+               alt="{{ screen.alt | escape }}" loading="lazy" {% if forloop.parentloop.first %}fetchpriority="high"{% endif %}>
+        </a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="cherry-screens__controls" hidden>
+    <button type="button" aria-controls="app-screens" aria-label="Previous screenshot">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>
+    </button>
+    <span aria-live="polite" aria-atomic="true"><span>{{ page.screens.first.name | escape }}</span><small>1 of {{ page.screens.size }}</small></span>
+    <button type="button" aria-controls="app-screens" aria-label="Next screenshot">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4 13.5 10l-6 6"/></svg>
+    </button>
+  </div>
+  <nav aria-label="Choose a screenshot">
+    {% for screen in page.screens %}
+    <a href="#screen-{{ screen.id }}">{{ screen.name | escape }}</a>
+    {% endfor %}
+  </nav>
+</section>
