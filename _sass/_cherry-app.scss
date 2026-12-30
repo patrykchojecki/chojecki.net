@@ -75,6 +75,9 @@ html[data-theme="dark"] #main.cherry-app {
   padding: clamp(1.5rem, 5.75vw, 5rem);
 
   h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
     inline-size: min-content;
     max-inline-size: 100%;
     overflow-wrap: break-word;
@@ -83,6 +86,8 @@ html[data-theme="dark"] #main.cherry-app {
     letter-spacing: -0.04em;
     text-wrap: pretty;
   }
+
+  .cherry-app__mascot { width: 1.6em; }
 }
 
 .cherry-app__lead {
@@ -114,71 +119,10 @@ html[data-theme="dark"] #main.cherry-app {
   }
 }
 
-.cherry-app__preview {
-  display: block;
-  width: min(100%, 24rem);
-  margin: 0 auto;
-}
-
 .cherry-app__mascot {
-  width: clamp(7rem, 13vw, 10.5rem);
+  flex: none;
   aspect-ratio: 1;
-  margin: 0 auto 0.85rem;
   background: var(--cherry-mascot) center / contain no-repeat;
-}
-
-.cherry-app__items {
-  margin: 0;
-  padding: 0 1rem;
-  border-radius: 1rem;
-  background: var(--cherry-group);
-}
-
-.cherry-app__item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-block: 0.75rem;
-
-  & + & {
-    border-top: 1px solid var(--cherry-divider);
-  }
-
-  dt {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    flex: 1 1 6rem;
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 400;
-    line-height: 1.2;
-  }
-
-  small {
-    display: block;
-    margin-top: 0.2rem;
-    color: var(--cherry-secondary);
-    font-size: 0.8125rem;
-  }
-
-  dd {
-    margin: 0 0 0 auto;
-    white-space: nowrap;
-    font-size: clamp(1.125rem, 2vw, 1.35rem);
-    font-variant-numeric: tabular-nums;
-    font-weight: 650;
-    text-align: right;
-  }
-}
-
-.cherry-app__highlight {
-  display: inline-block;
-  padding: 0.1rem 0.45rem;
-  border: 1px solid var(--cherry-accent);
-  border-radius: 0.4rem;
 }
 
 #main.cherry-app--document {
@@ -201,30 +145,18 @@ html[data-theme="dark"] #main.cherry-app {
     text-wrap: pretty;
   }
 
-  .cherry-app__mascot {
-    flex: none;
-    width: clamp(4.5rem, 12vw, 7rem);
-    margin: 0;
-  }
+  .cherry-app__mascot { width: clamp(4.5rem, 12vw, 7rem); }
 }
 
-// Keep names and amounts readable when text is enlarged on narrow phones.
+// Make room for enlarged text on narrow phones.
 @container (max-width: 18rem) {
   .cherry-app__hero,
   .cherry-app__document-header {
     padding: 1rem;
   }
 
-  .cherry-app__hero h1 {
-    font-size: min(3rem, 17cqi);
-  }
-
   .cherry-app__document-header .cherry-app__mascot {
     display: none;
-  }
-
-  .cherry-app__items {
-    padding-inline: 0.5rem;
   }
 }
 
@@ -295,7 +227,6 @@ html[data-theme="dark"] #main.cherry-app {
   .cherry-app__intro { align-self: end; }
   .cherry-app__details { align-self: start; }
 
-  .cherry-app__preview,
   .cherry-screens {
     grid-area: 1 / 2 / 3 / 3;
   }
@@ -304,9 +235,24 @@ html[data-theme="dark"] #main.cherry-app {
 @media (max-width: 47rem) {
   .cherry-app__hero {
     grid-template-columns: minmax(0, 1fr);
+
+    h1 {
+      inline-size: auto;
+      margin-bottom: 1rem;
+      font-size: clamp(1.625rem, 11.5cqi, 3rem);
+    }
+
+    .cherry-app__mascot { width: 1.35em; }
+    .cherry-app__description { max-inline-size: 42ch; }
+  }
+}
+
+// Leave space for the logo alongside the longer Cherry Currency title.
+@if $app == "cherrycurrency" {
+  .cherry-app__hero h1 {
+    font-size: clamp(2rem, 6.35cqi, 4.5rem);
+    @media (max-width: 47rem) { font-size: clamp(1.375rem, 9.5cqi, 3rem); }
   }
 
-  .cherry-app__preview {
-    margin-top: 1.5rem;
-  }
+  .cherry-app__description { text-wrap: pretty; }
 }

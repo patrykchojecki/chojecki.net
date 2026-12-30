@@ -4,6 +4,7 @@ import importlib.util
 import json
 import tempfile
 import unittest
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 from cloudflare_assets import IMMUTABLE, header_rules, optimize
@@ -166,6 +167,42 @@ class CloudflareTests(unittest.TestCase):
         after = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         self.assertEqual(before, after)
         self.assertIn(external, (self.root / "index.html").read_text())
+
+    def test_gallery_rules_cover_only_versioned_images_and_survive_rebuilds(self):
+        page = self.root / "index.html"
+        tags = []
+        for app in ("cherrycurrency", "cherrytabs"):
+            directory = self.root / "images" / app
+            directory.mkdir(parents=True)
+            for index in range(50):
+                name = f"screen-{index}.webp"
+                (directory / name).write_bytes(b"capture")
+                path = f"/images/{app}/{name}"
+                tags.append(f'<a href="{path}"><img src="{path}"></a>')
+        page.write_text(self.html + "".join(tags))
+        assets = optimize(self.root)
+        rules = header_rules(self.root)
+        self.assertEqual(len([key for key in rules if key.startswith("/images/")]), 2)
+        self.assertEqual(assets, optimize(self.root))
+        for original, versioned in assets.items():
+            if not original.startswith("/images/"):
+                continue
+            self.assertFalse(any(fnmatchcase(original, key) for key in rules))
+            matching = [rule for key, rule in rules.items() if fnmatchcase(versioned, key)]
+            self.assertEqual(matching, [{"cache-control": IMMUTABLE}])
+            self.assertEqual((self.root / versioned.lstrip("/")).read_bytes(), b"capture")
+        original = "/images/cherrycurrency/screen-0.webp"
+        (self.root / original.lstrip("/")).write_bytes(b"new capture")
+        updated = optimize(self.root)[original]
+        self.assertNotEqual(updated, assets[original])
+        self.assertIn(f'<a href="{original}"><img src="{updated}"></a>', page.read_text())
+
+    def test_unversioned_app_images_cannot_receive_an_immutable_cache_rule(self):
+        directory = self.root / "images/cherrycurrency/v"
+        directory.mkdir(parents=True)
+        (directory / "converter.webp").write_bytes(b"unversioned")
+        with self.assertRaisesRegex(ValueError, "fingerprinted images"):
+            optimize(self.root)
 
     def test_portfolio_policy_keeps_connections_local_and_forbids_embedding(self):
         (self.root / "stocks").mkdir()

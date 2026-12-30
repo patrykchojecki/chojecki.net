@@ -65,7 +65,9 @@ The HTML alias files remain usable on GitHub Pages for rollback.
 Preparation publishes content-hashed CSS, JavaScript, fonts and local images
 with a one-year immutable browser cache. It versions responsive image sources,
 SVG sprites and CSS backgrounds before hashing the stylesheet. The original
-URLs remain available for sharing and discovery. Each styled page gets a
+URLs remain available for sharing and discovery. Each Cherry app has a
+generated `v/` directory for versioned images so all sizes and themes share
+one cache rule. Keep source images in the parent directory. Each styled page gets a
 stylesheet preload Link header. HTML still revalidates on every visit so new
 holdings and monthly changes appear with the next deployment.
 See the [delivery review](PERFORMANCE.md) for the rationale and validation.

@@ -3,16 +3,14 @@ layout: default
 ---
 
 <main id="main" class="cherry-app" tabindex="-1">
-  <div class="cherry-app__hero cherry-app__surface{% if page.screens %} cherry-app__hero--screens{% endif %}">
+  <div class="cherry-app__hero cherry-app__surface">
     <div class="cherry-app__intro">
-      <h1>{{ page.title | escape }}{% if page.screens %}<span class="cherry-app__mascot" aria-hidden="true"></span>{% endif %}</h1>
+      <h1>{{ page.title | escape }}<span class="cherry-app__mascot" aria-hidden="true"></span></h1>
       <h2 class="cherry-app__lead">{{ page.headline | escape }}</h2>
       <p class="cherry-app__description">{{ page.intro | escape }}</p>
     </div>
 
-    {% if page.screens %}
-      {% include cherry-app-screens.html %}
-    {% endif %}
+    {% include cherry-app-screens.html %}
 
     <div class="cherry-app__details">
       <h2 class="cherry-app__lead">{{ page.pricing_heading | escape }}</h2>
@@ -22,19 +20,5 @@ layout: default
         <a href="{{ page.url | append: 'privacy/' | relative_url }}">Privacy Policy</a>
       </nav>
     </div>
-
-    {% if page.example %}
-    <figure class="cherry-app__preview" aria-label="{{ page.example_label | escape }}">
-      <div class="cherry-app__mascot" aria-hidden="true"></div>
-      <dl class="cherry-app__items">
-        {% for item in page.example %}
-        <div class="cherry-app__item">
-          <dt><span aria-hidden="true">{{ item.icon }}</span><span><strong>{{ item.label | escape }}</strong><small>{{ item.note | escape }}</small></span></dt>
-          <dd><span{% if item.highlight %} class="cherry-app__highlight"{% endif %}>{{ item.amount | escape }}</span></dd>
-        </div>
-        {% endfor %}
-      </dl>
-    </figure>
-    {% endif %}
   </div>
 </main>

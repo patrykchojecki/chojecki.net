@@ -138,7 +138,6 @@ test('Cherry app pages show their own logos in both themes', async ({ page }) =>
   ]) {
     await page.goto(path);
     await expect(page.locator('#site-nav [aria-current="true"]')).toHaveText('Projects');
-    if (app === 'cherrycurrency') await expect(page.locator('figure .cherry-app__highlight')).toHaveText('100.00');
     const logo = page.locator('.cherry-app__mascot');
     await expect(logo).toBeInViewport({ ratio: 0.99 });
     for (const theme of ['light', 'dark']) {
@@ -150,38 +149,45 @@ test('Cherry app pages show their own logos in both themes', async ({ page }) =>
         await image.decode();
         return new URL(image.src).pathname;
       });
-      expect(source).toContain('/images/' + app + '/mascot-' + theme);
+      expect(source).toMatch(new RegExp('^/images/' + app + '/(?:v/)?mascot-' + theme));
     }
   }
 });
 
-test('Cherry Tabs leads with the app and keeps the selected screen across themes', async ({ page }) => {
-  await page.setViewportSize(phone);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/cherrytabs/');
-  const title = page.getByRole('heading', { name: 'Cherry Tabs', exact: true });
-  await expect(title.locator('.cherry-app__mascot')).toBeInViewport({ ratio: 0.99 });
-  await expect(page.locator('#site-nav [aria-current="true"]')).toHaveText('Projects');
-  const gallery = page.getByRole('region', { name: 'Cherry Tabs screenshots' });
-  const screen = gallery.locator('.cherry-screens__slide:not([inert])').getByRole('link');
-  await expect(screen).toBeInViewport({ ratio: 0.75 });
-  await expect(page.getByRole('heading', { name: 'Free to use. No ads.' })).not.toBeInViewport();
-  await gallery.scrollIntoViewIfNeeded();
-  const ids = ['expenses', 'split', 'insights', 'recap', 'voice', 'currencies'];
-  for (const [index, id] of ids.entries()) {
-    await expect(gallery.locator('small')).toHaveText((index + 1) + ' of ' + ids.length);
-    await expect(screen).toHaveAttribute('href', '/images/cherrytabs/' + id + '-light.webp');
-    await expect(screen).toBeInViewport({ ratio: 0.99 });
-    await expect.poll(() => screen.locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
-    await gallery.getByRole('button', { name: 'Next screenshot' }).click();
-  }
-  await expect(screen).toHaveAccessibleName(/^Open full-size Expenses screenshot/);
-  await gallery.getByRole('button', { name: 'Previous screenshot' }).click();
-  await expect(screen).toHaveAccessibleName(/^Open full-size Currencies screenshot/);
-  await page.getByRole('button', { name: 'Dark mode' }).click();
-  await expect(screen).toHaveAttribute('href', '/images/cherrytabs/currencies-dark.webp');
-  await expect.poll(() => screen.locator('img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
-});
+for (const { name, app, ids } of [
+  { name: 'Cherry Tabs', app: 'cherrytabs', ids: ['expenses', 'split', 'insights', 'recap', 'voice', 'currencies'] },
+  { name: 'Cherry Currency', app: 'cherrycurrency', ids: ['converter', 'addition', 'travel', 'offline', 'siri', 'watch'] },
+]) {
+  test(name + ' leads with the app and keeps the selected screen across themes', async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/' + app + '/');
+    const title = page.getByRole('heading', { name, exact: true });
+    await expect(title.locator('.cherry-app__mascot')).toBeInViewport({ ratio: 0.99 });
+    await expect(page.locator('#site-nav [aria-current="true"]')).toHaveText('Projects');
+    const gallery = page.getByRole('region', { name: name + ' screenshots' });
+    const screen = gallery.locator('.cherry-screens__slide:not([inert])').getByRole('link');
+    await expect(screen).toBeInViewport({ ratio: 0.75 });
+    await expect(page.locator('.cherry-app__details')).not.toBeInViewport();
+    await gallery.scrollIntoViewIfNeeded();
+    const base = '/images/' + app + '/';
+    for (const [index, id] of ids.entries()) {
+      await expect(gallery.locator('small')).toHaveText((index + 1) + ' of ' + ids.length);
+      await expect(screen).toHaveAttribute('href', base + id + '-light.webp');
+      const label = await gallery.locator('[aria-live] span').innerText();
+      await expect(screen).toHaveAccessibleName(new RegExp('^Open full-size ' + label + ' screenshot'));
+      await expect(screen).toBeInViewport({ ratio: 0.99 });
+      await expect.poll(() => screen.locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+      await gallery.getByRole('button', { name: 'Next screenshot' }).click();
+    }
+    await expect(screen).toHaveAttribute('href', base + ids[0] + '-light.webp');
+    await gallery.getByRole('button', { name: 'Previous screenshot' }).click();
+    await expect(screen).toHaveAttribute('href', base + ids.at(-1) + '-light.webp');
+    await page.getByRole('button', { name: 'Dark mode' }).click();
+    await expect(screen).toHaveAttribute('href', base + ids.at(-1) + '-dark.webp');
+    await expect.poll(() => screen.locator('img').evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  });
+}
 
 test('Cherry Tabs keeps keyboard focus and the caption in sync with scrolling', async ({ page }) => {
   await page.setViewportSize(desktop);
@@ -246,6 +252,11 @@ test('Cherry Currency contents link to every section without scripts', async ({ 
   const page = await browser.newPage({ baseURL, javaScriptEnabled: false, viewport: phone });
   try {
     const main = page.getByRole('main');
+    await page.goto('/cherrycurrency/');
+    await main.getByRole('navigation', { name: 'Choose a screenshot' }).getByRole('link', { name: 'Travel cheat sheet' }).click();
+    const travel = main.getByRole('link', { name: /^Open full-size Travel cheat sheet screenshot/ });
+    await expect(travel).toBeInViewport({ ratio: 0.75 });
+    await expect(travel).toHaveAttribute('href', '/images/cherrycurrency/travel-light.webp');
     for (const [slug, heading] of [['support', 'Where rates come from'], ['privacy', 'Exchange rates']]) {
       await page.goto('/cherrycurrency/' + slug + '/');
       await main.getByText('On this page').click();
