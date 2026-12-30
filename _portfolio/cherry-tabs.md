@@ -1,8 +1,9 @@
 ---
 title: "Cherry Tabs"
 previous_slug: "cherry-cash"
-summary: "An iPhone app for splitting expenses with a friend. Share a tab over iCloud and see who owes what."
-last_modified_at: 2026-12-12
+summary: "Split expenses with a friend, track who owes what on your iPhone and share a trip recap."
+last_modified_at: 2026-12-30
+support: "/cherrytabs/support/"
 order: 1
 image: "/images/projects/cherry-tabs.png"
 image_variants: "avif"

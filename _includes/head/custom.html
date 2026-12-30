@@ -4,7 +4,7 @@
 {% assign section = page.url | split: '/' | slice: 1 | first %}
 {% capture page_styles %}
   {% case section %}
-  {% when 'cv', 'projects', 'now', 'cherrycurrency' %}
+  {% when 'cv', 'projects', 'now', 'cherrycurrency', 'cherrytabs' %}
     @use "{{ section }}";
   {% when 'stocks' %}
     @use "stocks" with (

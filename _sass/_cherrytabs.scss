@@ -1,0 +1,64 @@
+#main.cherrytabs {
+  --tabs-accent: #941638;
+  --tabs-tint: #fbedf0;
+  --tabs-line: #e8d8dd;
+  --tabs-heading: #2e1721;
+
+  html[data-theme="dark"] & {
+    --tabs-accent: #ffadc5;
+    --tabs-tint: #391e2b;
+    --tabs-line: #523444;
+    --tabs-heading: #fff3f6;
+  }
+
+  display: block;
+  max-width: 55rem;
+  margin-block: clamp(1rem, 3.5vw, 3rem) 4rem;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+
+  header, nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  header {
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+    border-radius: 1.5rem;
+    background: var(--tabs-tint);
+    color: var(--tabs-heading);
+    font-weight: 650;
+  }
+
+  picture { flex: 0 0 clamp(4rem, 17vw, 7rem); }
+  img { display: block; width: 100%; height: auto; }
+  @media (max-width: 21rem) {
+    picture { display: none; }
+  }
+
+  h1, h2 {
+    color: var(--tabs-heading);
+    text-wrap: pretty;
+    letter-spacing: -.025em;
+  }
+  h1 { margin: .25rem 0 0; font-size: clamp(1.9rem, 6vw, 3.5rem); font-weight: 740; line-height: 1.06; }
+  h2 { margin: 2rem 0 .45rem; font-size: 1.3rem; font-weight: 660; line-height: 1.3; scroll-margin-top: 1rem; }
+  p { margin: .35rem 0 1rem; text-wrap: pretty; }
+  a, a:visited, summary, h2:target { color: var(--tabs-accent); }
+  a { text-decoration: underline; text-underline-offset: .2em; }
+  :focus-visible { outline: 2px solid var(--tabs-accent); outline-offset: 4px; }
+
+  .cherrytabs__body { max-inline-size: 65ch; margin: 1.75rem auto 0; font-size: max(1rem, 16px); }
+  .cherrytabs__related { float: right; margin: 0 0 .5rem 1rem; }
+  @media (max-width: 32rem) {
+    .cherrytabs__related { display: inline-block; float: none; margin: 0 0 .5rem; }
+  }
+  details { clear: both; margin-block: 1.5rem; border-block: 1px solid var(--tabs-line); }
+  summary { cursor: pointer; font-weight: 650; padding-block: .8rem; }
+  ul { margin: 0 0 1rem; padding-left: 1.2rem; }
+  li { padding-block: .2rem; }
+  nav { flex-wrap: wrap; margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--tabs-line); }
+}
