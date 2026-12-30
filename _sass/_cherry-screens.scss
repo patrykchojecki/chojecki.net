@@ -1,3 +1,15 @@
+.cherry-app__hero--screens h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+
+  .cherry-app__mascot {
+    flex: none;
+    width: 1.6em;
+    margin: 0;
+  }
+}
+
 // Keep the complete iPhone screen and its controls in view on laptops.
 @media (width > 47rem) {
   #main.cherry-app { margin-block-start: clamp(1rem, 3svh, 2.5rem); }
@@ -119,7 +131,13 @@
 
 @media (max-width: 47rem) {
   .cherry-app__hero--screens {
-    h1 { inline-size: auto; margin-bottom: 1rem; }
+    h1 {
+      inline-size: auto;
+      margin-bottom: 1rem;
+      font-size: clamp(1.625rem, 11.5cqi, 3rem);
+
+      .cherry-app__mascot { width: 1.35em; }
+    }
     .cherry-app__description { max-inline-size: 42ch; }
   }
 

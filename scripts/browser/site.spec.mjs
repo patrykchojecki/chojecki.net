@@ -130,15 +130,21 @@ test('enlarged text reflows without horizontal scrolling', async ({ page }) => {
   }
 });
 
-test('Cherry Currency and Cherry Tabs help use their own artwork in both themes', async ({ page }) => {
-  for (const [app, path] of [['cherrytabs', '/cherrytabs/support/'], ['cherrycurrency', '/cherrycurrency/']]) {
+test('Cherry app pages show their own logos in both themes', async ({ page }) => {
+  for (const [app, path] of [
+    ['cherrytabs', '/cherrytabs/'],
+    ['cherrytabs', '/cherrytabs/support/'],
+    ['cherrycurrency', '/cherrycurrency/'],
+  ]) {
     await page.goto(path);
     await expect(page.locator('#site-nav [aria-current="true"]')).toHaveText('Projects');
     if (app === 'cherrycurrency') await expect(page.locator('figure .cherry-app__highlight')).toHaveText('100.00');
+    const logo = page.locator('.cherry-app__mascot');
+    await expect(logo).toBeInViewport({ ratio: 0.99 });
     for (const theme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: theme });
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      const source = await page.locator('.cherry-app__mascot').evaluate(async mascot => {
+      const source = await logo.evaluate(async mascot => {
         const image = new Image();
         image.src = getComputedStyle(mascot).backgroundImage.match(/url\(["']?(.*?)["']?\)/)[1];
         await image.decode();
@@ -153,6 +159,8 @@ test('Cherry Tabs leads with the app and keeps the selected screen across themes
   await page.setViewportSize(phone);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/cherrytabs/');
+  const title = page.getByRole('heading', { name: 'Cherry Tabs', exact: true });
+  await expect(title.locator('.cherry-app__mascot')).toBeInViewport({ ratio: 0.99 });
   await expect(page.locator('#site-nav [aria-current="true"]')).toHaveText('Projects');
   const gallery = page.getByRole('region', { name: 'Cherry Tabs screenshots' });
   const screen = gallery.locator('.cherry-screens__slide:not([inert])').getByRole('link');
