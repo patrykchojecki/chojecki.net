@@ -63,7 +63,9 @@ module StockChart
         value = year[key]
         next item if value.nil?
 
-        decimals = cumulative ? 2 : item.fetch("annual_decimals", 2)
+        # Keep hundredths when the series default would round the reported return.
+        decimals = item.fetch("annual_decimals", 2)
+        decimals = 2 if cumulative || value != value.round(decimals)
         label = format(value.zero? ? "%.*f%%" : "%+.*f%%", decimals, value).tr("-", "−")
         if cumulative
           previous = index.zero? ? 0 : years[index - 1][key]

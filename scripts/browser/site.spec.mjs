@@ -715,6 +715,9 @@ test.describe('without JavaScript', () => {
       await expect(heading.getByRole('paragraph')).toHaveText('I update this log on the first of each month.');
     }
     expect(months).toEqual([...new Set(months)].sort().reverse());
+    for (const month of await log.locator('.stock-month').filter({ hasNot: page.getByRole('list') }).all()) {
+      await expect(month.getByRole('paragraph')).toHaveText('No changes this month yet.');
+    }
     for (const row of await log.getByRole('listitem').all()) {
       const ticker = await row.locator('.stock-mark').getAttribute('data-ticker');
       await expect(row.locator('strong')).toHaveText('$' + ticker);
@@ -742,42 +745,32 @@ test.describe('without JavaScript', () => {
     await expect(table).toBeInViewport();
     await expect(table.getByRole('rowheader')).toHaveText(['My Portfolio', 'S&P 500', 'Berkshire Hathaway']);
     const rows = table.locator('tbody tr');
-    const cutoff = table.locator('thead time');
-    const date = await cutoff.count() ? await cutoff.getAttribute('datetime') : null;
     const headings = table.getByRole('columnheader');
-    const years = ['Year', '2023', '2024', '2025', date ? '2026 YTD' : '2026'];
+    const years = ['Year', '2023', '2024', '2025', '2026'];
     await expect(headings).toHaveCount(years.length);
     for (const [i, label] of years.entries()) await expect(headings.nth(i)).toHaveAccessibleName(label);
-    if (date) {
-      expect(date).toMatch(/^2026-\d\d-\d\d$/);
-      const cutoffs = page.locator('.returns-through time');
-      await expect(cutoffs).toHaveCount(2);
-      for (const cutoff of await cutoffs.all()) await expect(cutoff).toHaveAttribute('datetime', date);
-    }
+    await expect(page.locator('.returns-through')).toHaveCount(0);
+    await expect(page.locator('.stocks')).not.toContainText('YTD');
+    await expect(page.locator('[data-returns-complete-through]')).toHaveAttribute('data-returns-complete-through', '2026');
 
     const returns = [
       ['+35.4%', '+26.29%', '+15.77%'],
       ['+26.6%', '+25.02%', '+25.49%'],
       ['+11.0%', '+17.88%', '+10.85%'],
+      ['+25.76%', '+7.38%', '+16.52%'],
     ];
-    if (date === '2026-12-18') returns.push(['+23.5%', '+7.87%', '+14.37%']);
-    for (let i = 0; i < years.length - 1; i++) {
-      const cell = series => rows.nth(series).getByRole('cell').nth(i);
-      const missing = await cell(0).locator('.returns-missing').count();
-      if (missing) await expect(cell(0)).toHaveAccessibleName('Not yet reported');
+    for (const [i, values] of returns.entries()) {
       const bars = headings.nth(i + 1).locator('.returns-plot span');
-      await expect(bars).toHaveCount(3 - missing);
-      if (returns[i]) {
-        const heights = await bars.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().height));
-        for (const [j, value] of returns[i].entries()) {
-          await expect(cell(j)).toHaveAccessibleName(value);
-          expect(heights[j] / heights[0]).toBeCloseTo(parseFloat(value) / parseFloat(returns[i][0]), 2);
-        }
+      await expect(bars).toHaveCount(values.length);
+      const heights = await bars.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().height));
+      for (const [j, value] of values.entries()) {
+        await expect(rows.nth(j).getByRole('cell').nth(i)).toHaveAccessibleName(value);
+        expect(heights[j] / heights[0]).toBeCloseTo(parseFloat(value) / parseFloat(values[0]), 2);
       }
     }
   });
 
-  test('cumulative lines and figures compound from the same starting point through YTD', async ({ page }) => {
+  test('cumulative lines and figures compound the annual returns', async ({ page }) => {
     await page.goto('/stocks/#cumulative-returns');
     await expect(page.locator('.stocks > :last-child small')).toHaveText(
       'These are my personal investments. Nothing on this page constitutes investment advice or represents the views of my employer.'

@@ -30,7 +30,7 @@ performance:
   - { year: 2023, portfolio: 35.4, sp500: 26.29, brk_a: 15.77 }
   - { year: 2024, portfolio: 26.6, sp500: 25.02, brk_a: 25.49 }
   - { year: 2025, portfolio: 11.0, sp500: 17.88, brk_a: 10.85 }
-  - { year: 2026, portfolio: 23.5, sp500: 7.87, brk_a: 14.37, through: "2026-12-18" }
+  - { year: 2026, portfolio: 25.76, sp500: 7.38, brk_a: 16.52 }
 ---
 
 {% assign chart = site.data.stocks | stock_chart: page.companies %}
@@ -158,7 +158,7 @@ performance:
             {% endfor %}
           </ul>
         {% else %}
-          <p>No net changes this month.</p>
+          <p>No changes this month yet.</p>
         {% endif %}
       </div>
     {% endfor %}
